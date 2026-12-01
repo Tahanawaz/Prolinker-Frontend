@@ -12,15 +12,17 @@ import { Link, NavLink } from 'react-router-dom';
 
 import { CategoryIcon } from '@/components/marketing/CategoryIcon';
 import { SocialIcons } from '@/components/marketing/SocialIcons';
-import { ButtonLink } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { siteConfig } from '@/config/site';
 import { CATEGORY_SLUGS, useContent } from '@/content';
+import { useAuth } from '@/features/auth/authContext';
 import { cn } from '@/lib/cn';
 import { SUPPORTED_LANGUAGES } from '@/types/api';
 
 interface MobileMenuProps {
   id: string;
   onNavigate: () => void;
+  onLogout: () => Promise<void>;
 }
 
 /** Staggered entrance: each block appears a beat after the previous one. */
@@ -31,7 +33,8 @@ const stagger = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
  * Rendered under the header bar; the header itself must not carry a
  * transform/filter or this fixed panel would collapse (see Navbar).
  */
-export function MobileMenu({ id, onNavigate }: MobileMenuProps) {
+export function MobileMenu({ id, onNavigate, onLogout }: MobileMenuProps) {
+  const { user } = useAuth();
   const { nav, categories, footer, contact, common } = useContent();
   const { t, i18n } = useTranslation();
 
@@ -176,12 +179,25 @@ export function MobileMenu({ id, onNavigate }: MobileMenuProps) {
             {footer.ctaTitle}
           </p>
           <div className="relative mt-4 grid grid-cols-2 gap-2.5">
-            <ButtonLink to="/signup" variant="accent" size="md" onClick={onNavigate}>
-              {nav.signup}
-            </ButtonLink>
-            <ButtonLink to="/login" variant="glass" size="md" onClick={onNavigate}>
-              {nav.login}
-            </ButtonLink>
+            {user ? (
+              <>
+                <ButtonLink to="/dashboard" variant="accent" size="md" onClick={onNavigate}>
+                  {nav.dashboard}
+                </ButtonLink>
+                <Button variant="glass" size="md" onClick={() => void onLogout()}>
+                  {nav.logout}
+                </Button>
+              </>
+            ) : (
+              <>
+                <ButtonLink to="/signup" variant="accent" size="md" onClick={onNavigate}>
+                  {nav.signup}
+                </ButtonLink>
+                <ButtonLink to="/login" variant="glass" size="md" onClick={onNavigate}>
+                  {nav.login}
+                </ButtonLink>
+              </>
+            )}
           </div>
         </div>
 

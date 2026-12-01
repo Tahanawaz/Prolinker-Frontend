@@ -1,11 +1,12 @@
-import { ArrowRight, BadgeCheck, ChevronDown } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronDown, LogOut } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { CategoryIcon } from '@/components/marketing/CategoryIcon';
 import { Logo } from '@/components/marketing/Logo';
 import { ButtonLink } from '@/components/ui/Button';
 import { CATEGORY_SLUGS, useContent } from '@/content';
+import { useAuth } from '@/features/auth/authContext';
 import { useDismiss, useLockBodyScroll } from '@/hooks/useDismiss';
 import { useScrolled } from '@/hooks/useScrolled';
 import { cn } from '@/lib/cn';
@@ -26,6 +27,8 @@ export function Navbar() {
   const { nav, categories, common } = useContent();
   const location = useLocation();
   const scrolled = useScrolled();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [openMenu, setOpenMenu] = useState<{ menu: Menu; key: string } | null>(null);
   const isOpen = (menu: Menu) => openMenu?.menu === menu && openMenu.key === location.key;
@@ -35,6 +38,11 @@ export function Navbar() {
   const close = useCallback(() => {
     setOpenMenu(null);
   }, []);
+  const onLogout = async () => {
+    close();
+    await logout();
+    void navigate('/', { replace: true });
+  };
   const toggle = (menu: Menu) => {
     setOpenMenu(isOpen(menu) ? null : { menu, key: location.key });
   };
@@ -204,31 +212,62 @@ export function Navbar() {
         {/* Desktop actions */}
         <div className="hidden items-center gap-1.5 lg:flex">
           <LanguageToggle tone={tone} />
-          <Link
-            to="/login"
-            className={cn(
-              'rounded-xl px-3.5 py-2 text-[0.95rem] font-semibold transition-colors',
-              solid ? 'text-ink hover:bg-slate-100' : 'text-white hover:bg-white/10',
-            )}
-          >
-            {nav.login}
-          </Link>
-          <ButtonLink to="/signup" variant="accent" size="md" className="ms-1">
-            {nav.signup}
-            <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-          </ButtonLink>
+          {user ? (
+            <>
+              <Link
+                to="/dashboard"
+                className={cn(
+                  'flex items-center gap-2 rounded-full py-1 pe-3 ps-1 text-[0.95rem] font-semibold transition-colors',
+                  solid ? 'text-ink hover:bg-slate-100' : 'text-white hover:bg-white/10',
+                )}
+              >
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-400 text-sm font-bold text-brand-950">
+                  {user.fullName.charAt(0).toUpperCase() || '•'}
+                </span>
+                {nav.dashboard}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void onLogout()}
+                aria-label={nav.logout}
+                title={nav.logout}
+                className={cn(
+                  'grid h-10 w-10 place-items-center rounded-xl transition-colors',
+                  solid ? 'text-ink-soft hover:bg-slate-100' : 'text-white/80 hover:bg-white/10',
+                )}
+              >
+                <LogOut className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className={cn(
+                  'rounded-xl px-3.5 py-2 text-[0.95rem] font-semibold transition-colors',
+                  solid ? 'text-ink hover:bg-slate-100' : 'text-white hover:bg-white/10',
+                )}
+              >
+                {nav.login}
+              </Link>
+              <ButtonLink to="/signup" variant="accent" size="md" className="ms-1">
+                {nav.signup}
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+              </ButtonLink>
+            </>
+          )}
         </div>
 
         {/* Mobile controls */}
         <div className="flex items-center gap-2 lg:hidden">
           {mobileOpen ? null : (
             <ButtonLink
-              to="/signup"
+              to={user ? '/dashboard' : '/signup'}
               variant="accent"
               size="sm"
               className="hidden rounded-full px-4 sm:inline-flex"
             >
-              {nav.signup}
+              {user ? nav.dashboard : nav.signup}
             </ButtonLink>
           )}
           <LanguageToggle
@@ -280,7 +319,7 @@ export function Navbar() {
         </div>
       </nav>
 
-      {mobileOpen ? <MobileMenu id={mobilePanelId} onNavigate={close} /> : null}
+      {mobileOpen ? <MobileMenu id={mobilePanelId} onNavigate={close} onLogout={onLogout} /> : null}
     </header>
   );
 }

@@ -28,6 +28,7 @@ const PAGES = [
   '/terms',
   '/login',
   '/signup',
+  '/forgot-password',
   '/this-page-does-not-exist',
 ];
 

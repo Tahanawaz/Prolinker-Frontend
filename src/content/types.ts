@@ -1,3 +1,5 @@
+import type { BookingStatus, UserRole } from '@/types/api';
+
 /** Typed site copy. Each language implements this shape (see en.ts / ur.ts). */
 
 export const CATEGORY_SLUGS = [
@@ -61,6 +63,8 @@ export interface NavContent {
   links: LinkItem[];
   login: string;
   signup: string;
+  dashboard: string;
+  logout: string;
   openMenu: string;
   closeMenu: string;
   switchLanguage: string;
@@ -216,13 +220,127 @@ export interface LegalPageContent {
   sections: { title: string; body: string[] }[];
 }
 
-export interface AuthPlaceholderContent {
-  loginTitle: string;
-  signupTitle: string;
-  body: string;
-  customer: { title: string; body: string };
-  worker: { title: string; body: string };
-  back: string;
+export interface AuthContent {
+  panel: { eyebrow: string; title: string; points: string[] };
+  tabs: { login: string; signup: string };
+  secureNote: string;
+  strength: {
+    label: string;
+    levels: [string, string, string, string];
+    rules: { length: string; lower: string; upper: string; number: string };
+  };
+  showPassword: string;
+  hidePassword: string;
+  login: {
+    title: string;
+    subtitle: string;
+    email: string;
+    password: string;
+    forgot: string;
+    submit: string;
+    submitting: string;
+    noAccount: string;
+    signupLink: string;
+    confirmedNotice: string;
+  };
+  signup: {
+    title: string;
+    subtitle: string;
+    roleLabel: string;
+    customer: { title: string; body: string };
+    worker: { title: string; body: string };
+    fullName: string;
+    email: string;
+    phone: string;
+    phoneHint: string;
+    city: string;
+    cityPlaceholder: string;
+    password: string;
+    passwordHint: string;
+    confirmPassword: string;
+    termsPrefix: string;
+    termsLink: string;
+    and: string;
+    privacyLink: string;
+    submit: string;
+    submitting: string;
+    haveAccount: string;
+    loginLink: string;
+    checkEmailTitle: string;
+    checkEmailBody: string;
+    backToLogin: string;
+  };
+  forgot: {
+    title: string;
+    subtitle: string;
+    email: string;
+    submit: string;
+    submitting: string;
+    sentTitle: string;
+    sentBody: string;
+    backToLogin: string;
+  };
+  errors: {
+    email: string;
+    passwordRequired: string;
+    passwordRules: string;
+    passwordMismatch: string;
+    name: string;
+    phone: string;
+    city: string;
+    terms: string;
+    invalidCredentials: string;
+    emailNotConfirmed: string;
+    accountDisabled: string;
+    emailExists: string;
+    phoneExists: string;
+    rateLimited: string;
+    network: string;
+    generic: string;
+  };
+}
+
+export interface DashboardContent {
+  /** "{name}" is replaced with the user's first name. */
+  greeting: string;
+  roles: Record<UserRole, string>;
+  logout: string;
+  loading: string;
+  loadError: string;
+  retry: string;
+  statuses: Record<BookingStatus, string>;
+  customer: {
+    subtitle: string;
+    total: string;
+    active: string;
+    completed: string;
+    findWorker: string;
+    recent: string;
+    empty: string;
+  };
+  worker: {
+    subtitle: string;
+    verification: Record<'pending' | 'approved' | 'rejected', { title: string; body: string }>;
+    completeProfile: string;
+    rating: string;
+    jobs: string;
+    online: string;
+    offline: string;
+    tevta: string;
+    recent: string;
+    empty: string;
+  };
+  admin: {
+    subtitle: string;
+    users: string;
+    customers: string;
+    workers: string;
+    pendingWorkers: string;
+    bookings: string;
+    revenue: string;
+    commission: string;
+    fund: string;
+  };
 }
 
 export interface SiteContent {
@@ -240,5 +358,6 @@ export interface SiteContent {
   contact: ContactPageContent;
   privacy: LegalPageContent;
   terms: LegalPageContent;
-  auth: AuthPlaceholderContent;
+  auth: AuthContent;
+  dashboard: DashboardContent;
 }

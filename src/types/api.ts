@@ -82,3 +82,91 @@ export interface LoginResult {
   session: AuthSession;
   user: CurrentUser;
 }
+
+export interface RegisterInput {
+  fullName: string;
+  email: string;
+  password: string;
+  role: 'customer' | 'worker';
+  city: string;
+  phone?: string;
+}
+
+export interface RegisterResult {
+  userId: string;
+  email: string;
+  role: UserRole;
+  /** True when the account must confirm its email before the first login. */
+  requiresEmailConfirmation: boolean;
+  session: AuthSession | null;
+}
+
+// ---- Bookings & dashboards ------------------------------------------------------
+export const BOOKING_STATUSES = [
+  'pending',
+  'accepted',
+  'rejected',
+  'in_progress',
+  'completed',
+  'cancelled',
+] as const;
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+export type VerificationStatus = 'pending' | 'approved' | 'rejected';
+
+export type StatusCounts = Partial<Record<BookingStatus, number>>;
+
+export interface BookingParty {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  city: string | null;
+}
+
+export interface Booking {
+  id: string;
+  status: BookingStatus;
+  description: string;
+  address: string;
+  city: string | null;
+  scheduledAt: string;
+  quotedAmount: number | null;
+  finalAmount: number | null;
+  category: { id: string; name: string; slug: string } | null;
+  customer: BookingParty | null;
+  worker: BookingParty | null;
+}
+
+export interface CustomerDashboard {
+  role: 'customer';
+  bookingsByStatus: StatusCounts;
+  totalBookings: number;
+  recentBookings: Booking[];
+}
+
+export interface WorkerDashboard {
+  role: 'worker';
+  verificationStatus: VerificationStatus;
+  profileComplete: boolean;
+  isAvailable: boolean;
+  tevtaCertified: boolean;
+  avgRating: number;
+  totalJobs: number;
+  jobsByStatus: StatusCounts;
+  recentJobs: Booking[];
+}
+
+export interface AdminDashboard {
+  role: 'admin' | 'super_admin';
+  stats: {
+    usersByRole: Partial<Record<UserRole, number>>;
+    activeUsers: number;
+    workersByVerification: Partial<Record<VerificationStatus, number>>;
+    bookingsByStatus: StatusCounts;
+    revenue: { gross: number; commission: number; workerPayouts: number };
+    emergencyFundBalance: number;
+  };
+}
+
+export type Dashboard = CustomerDashboard | WorkerDashboard | AdminDashboard;

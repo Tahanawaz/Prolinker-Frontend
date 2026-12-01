@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import {
   forwardRef,
   type InputHTMLAttributes,
@@ -8,8 +9,12 @@ import {
 
 import { cn } from '@/lib/cn';
 
+/**
+ * Text stays 16px on every screen: smaller inputs make iOS Safari zoom in on focus.
+ * Soft resting state, crisp white + brand ring when focused.
+ */
 const control =
-  'block w-full rounded-xl border-slate-300 bg-white text-ink shadow-sm transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/30 disabled:bg-slate-50 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-500/30';
+  'block w-full rounded-xl border-slate-200 bg-slate-50/70 text-base text-ink transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-100 aria-[invalid=true]:border-red-400 aria-[invalid=true]:bg-red-50/40 aria-[invalid=true]:focus:ring-red-500/15';
 
 interface FieldProps {
   id: string;
@@ -25,10 +30,10 @@ interface FieldProps {
 export function Field({ id, label, error, hint, required, children, className }: FieldProps) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink-soft">
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-ink-soft">
         {label}
         {required ? (
-          <span className="text-red-600" aria-hidden="true">
+          <span className="text-red-500" aria-hidden="true">
             {' '}
             *
           </span>
@@ -36,11 +41,15 @@ export function Field({ id, label, error, hint, required, children, className }:
       </label>
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="mt-1.5 text-sm text-red-600">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1.5 animate-fade-in text-[13px] text-red-600"
+        >
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 text-sm text-ink-muted">
+        <p id={`${id}-hint`} className="mt-1.5 text-[13px] text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -48,17 +57,59 @@ export function Field({ id, label, error, hint, required, children, className }:
   );
 }
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
-  function Input({ className, ...props }, ref) {
-    return <input ref={ref} className={cn(control, 'h-12 px-4', className)} {...props} />;
-  },
-);
+/** Leading icon for inputs/selects; purely decorative. */
+function LeadingIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <Icon
+      aria-hidden="true"
+      className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400 transition-colors peer-focus:text-brand-600"
+    />
+  );
+}
 
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  function Select({ className, ...props }, ref) {
-    return <select ref={ref} className={cn(control, 'h-12 pe-10 ps-4', className)} {...props} />;
-  },
-);
+type InputProps = InputHTMLAttributes<HTMLInputElement> & { icon?: LucideIcon };
+
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  { className, icon, ...props },
+  ref,
+) {
+  const input = (
+    <input
+      ref={ref}
+      className={cn(control, 'peer h-12', icon ? 'pe-4 ps-11' : 'px-4', className)}
+      {...props}
+    />
+  );
+  if (!icon) return input;
+  return (
+    <div className="relative">
+      {input}
+      <LeadingIcon icon={icon} />
+    </div>
+  );
+});
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { icon?: LucideIcon };
+
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
+  { className, icon, ...props },
+  ref,
+) {
+  const select = (
+    <select
+      ref={ref}
+      className={cn(control, 'peer h-12 pe-10', icon ? 'ps-11' : 'ps-4', className)}
+      {...props}
+    />
+  );
+  if (!icon) return select;
+  return (
+    <div className="relative">
+      {select}
+      <LeadingIcon icon={icon} />
+    </div>
+  );
+});
 
 export const Textarea = forwardRef<
   HTMLTextAreaElement,
