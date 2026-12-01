@@ -4,7 +4,7 @@ import {
   type ApiResponse,
   type AuthSession,
   type LoginResult,
-} from '@prolinker/shared';
+} from '@/types/api';
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 
 import i18n from '@/i18n';

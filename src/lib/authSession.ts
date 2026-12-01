@@ -1,4 +1,4 @@
-import type { AuthSession } from '@prolinker/shared';
+import type { AuthSession } from '@/types/api';
 
 /**
  * The signed-in user's tokens, issued by the ProLinker API (the browser never
