@@ -11,14 +11,15 @@ import { useScrolled } from '@/hooks/useScrolled';
 import { cn } from '@/lib/cn';
 
 import { LanguageToggle } from './LanguageToggle';
+import { MobileMenu } from './MobileMenu';
 import { ScrollProgress } from './ScrollProgress';
 
 type Menu = 'services' | 'mobile';
 
 /**
  * Premium site header.
- * - Transparent over the dark hero, frosted white once scrolled or a menu is open.
- * - Desktop: services mega-menu. Mobile: full-screen sheet with scroll lock.
+ * - Transparent over the dark hero, frosted white once scrolled or the mega-menu is open.
+ * - Mobile: the bar turns brand-dark and opens a full-screen dark menu (MobileMenu).
  * - Menus are keyed to the current location, so any navigation closes them.
  */
 export function Navbar() {
@@ -51,7 +52,8 @@ export function Navbar() {
   const servicesPanelId = useId();
   const mobilePanelId = useId();
 
-  const solid = scrolled || mobileOpen || servicesOpen;
+  // White frosted bar when scrolled; dark bar while the mobile menu is open.
+  const solid = (scrolled || servicesOpen) && !mobileOpen;
   const tone = solid ? 'dark' : 'light';
   const servicesActive = location.pathname.startsWith('/services');
 
@@ -80,9 +82,11 @@ export function Navbar() {
         aria-hidden="true"
         className={cn(
           'absolute inset-x-0 top-0 -z-10 h-[4.5rem] border-b transition-all duration-300',
-          solid
-            ? 'border-slate-200/70 bg-white/90 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.15)] backdrop-blur-xl'
-            : 'border-transparent bg-transparent',
+          mobileOpen
+            ? 'border-white/10 bg-brand-950'
+            : solid
+              ? 'border-slate-200/70 bg-white/90 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.15)] backdrop-blur-xl'
+              : 'border-transparent bg-transparent',
         )}
       />
       <ScrollProgress />
@@ -216,8 +220,25 @@ export function Navbar() {
         </div>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-1 lg:hidden">
-          <LanguageToggle tone={tone} showLabel={false} />
+        <div className="flex items-center gap-2 lg:hidden">
+          {mobileOpen ? null : (
+            <ButtonLink
+              to="/signup"
+              variant="accent"
+              size="sm"
+              className="hidden rounded-full px-4 sm:inline-flex"
+            >
+              {nav.signup}
+            </ButtonLink>
+          )}
+          <LanguageToggle
+            tone={tone}
+            showLabel={false}
+            className={cn(
+              'h-11 w-11 justify-center rounded-full border px-0',
+              solid ? 'border-slate-200 bg-white shadow-sm' : 'border-white/20 bg-white/10',
+            )}
+          />
           <button
             type="button"
             aria-expanded={mobileOpen}
@@ -227,27 +248,30 @@ export function Navbar() {
               toggle('mobile');
             }}
             className={cn(
-              'relative grid h-11 w-11 place-items-center rounded-xl transition-colors',
-              solid ? 'text-ink hover:bg-slate-100' : 'text-white hover:bg-white/10',
+              'relative grid h-11 w-11 place-items-center rounded-full border transition-all duration-300 active:scale-95',
+              solid
+                ? 'border-slate-200 bg-white text-ink shadow-sm'
+                : 'border-white/20 bg-white/10 text-white',
+              mobileOpen && 'border-accent-300/50 bg-accent-400 text-brand-950',
             )}
           >
             {/* Animated hamburger ⇄ close icon */}
-            <span aria-hidden="true" className="relative block h-4 w-6">
+            <span aria-hidden="true" className="relative block h-4 w-5">
               <span
                 className={cn(
-                  'absolute start-0 top-0 h-0.5 w-6 rounded-full bg-current transition-all duration-300',
+                  'absolute start-0 top-0 h-0.5 w-5 rounded-full bg-current transition-all duration-300',
                   mobileOpen && 'top-[7px] rotate-45',
                 )}
               />
               <span
                 className={cn(
-                  'absolute start-0 top-[7px] h-0.5 w-6 rounded-full bg-current transition-all duration-300',
+                  'absolute start-0 top-[7px] h-0.5 w-5 rounded-full bg-current transition-all duration-300',
                   mobileOpen && 'scale-x-0 opacity-0',
                 )}
               />
               <span
                 className={cn(
-                  'absolute start-0 top-[14px] h-0.5 w-6 rounded-full bg-current transition-all duration-300',
+                  'absolute start-0 top-[14px] h-0.5 w-5 rounded-full bg-current transition-all duration-300',
                   mobileOpen && 'top-[7px] -rotate-45',
                 )}
               />
@@ -256,78 +280,7 @@ export function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile sheet */}
-      {mobileOpen ? (
-        <div
-          id={mobilePanelId}
-          className="fixed inset-x-0 bottom-0 top-[4.5rem] animate-sheet-in overflow-y-auto overscroll-contain border-t border-slate-200 bg-white lg:hidden"
-        >
-          <div className="container flex min-h-full flex-col gap-8 py-6">
-            <div>
-              <p className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                {nav.services}
-              </p>
-              <ul className="mt-3 grid grid-cols-2 gap-2">
-                {CATEGORY_SLUGS.map((slug, index) => (
-                  <li
-                    key={slug}
-                    className="animate-item-in"
-                    style={{ animationDelay: `${60 + index * 35}ms` }}
-                  >
-                    <Link
-                      to={`/services#${slug}`}
-                      onClick={close}
-                      className="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-2.5 text-sm font-semibold text-ink transition-colors active:scale-[0.98] active:bg-slate-50"
-                    >
-                      <CategoryIcon slug={slug} size="sm" />
-                      <span className="truncate">{categories[slug].name}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <ul className="divide-y divide-slate-100 border-y border-slate-100">
-              {nav.links.map((link, index) => (
-                <li
-                  key={link.to}
-                  className="animate-item-in"
-                  style={{ animationDelay: `${340 + index * 50}ms` }}
-                >
-                  <NavLink
-                    to={link.to}
-                    onClick={close}
-                    className={({ isActive }) =>
-                      cn(
-                        'flex items-center justify-between py-4 text-lg font-semibold',
-                        isActive ? 'text-brand-700' : 'text-ink',
-                      )
-                    }
-                  >
-                    {link.label}
-                    <ArrowRight
-                      className="h-5 w-5 text-slate-400 rtl:rotate-180"
-                      aria-hidden="true"
-                    />
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-
-            <div
-              className="mt-auto grid animate-item-in gap-3 pb-[env(safe-area-inset-bottom)]"
-              style={{ animationDelay: '600ms' }}
-            >
-              <ButtonLink to="/signup" variant="accent" size="lg" onClick={close}>
-                {nav.signup}
-              </ButtonLink>
-              <ButtonLink to="/login" variant="outline" size="lg" onClick={close}>
-                {nav.login}
-              </ButtonLink>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {mobileOpen ? <MobileMenu id={mobilePanelId} onNavigate={close} /> : null}
     </header>
   );
 }

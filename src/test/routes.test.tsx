@@ -124,6 +124,30 @@ describe('navbar interactions', () => {
     }
   });
 
+  it('mobile menu shows services, numbered links, contact shortcuts and switches language', async () => {
+    await renderAt('/');
+    act(() => {
+      screen.getByRole('button', { name: 'Open menu' }).click();
+    });
+    const menu = within(screen.getByRole('navigation', { name: 'Mobile' }));
+
+    expect(menu.getByRole('link', { name: /plumber/i })).toBeTruthy();
+    expect(menu.getByRole('link', { name: /for workers/i })).toBeTruthy();
+    expect(menu.getByRole('link', { name: /whatsapp/i })).toBeTruthy();
+    expect(menu.getByRole('link', { name: /get started/i })).toBeTruthy();
+
+    await act(async () => {
+      menu.getByRole('button', { name: 'اردو' }).click();
+      await Promise.resolve();
+    });
+    expect(document.documentElement.dir).toBe('rtl');
+
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    expect(document.documentElement.dir).toBe('ltr');
+  });
+
   it('closes the mobile menu after navigating', async () => {
     const { memoryRouter } = await renderAt('/');
     act(() => {
