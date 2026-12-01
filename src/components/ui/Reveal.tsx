@@ -15,7 +15,19 @@ interface RevealProps {
   /** Stagger delay in ms. */
   delay?: number;
   as?: 'div' | 'li' | 'section' | 'article';
+  /**
+   * Entrance style. `start`/`end` slide in from the reading-start / reading-end
+   * side, so they mirror automatically in Urdu (RTL).
+   */
+  variant?: 'up' | 'start' | 'end' | 'zoom';
 }
+
+const VARIANT_CLASSES: Record<NonNullable<RevealProps['variant']>, string> = {
+  up: 'animate-fade-up',
+  start: 'animate-fade-left rtl:animate-fade-right',
+  end: 'animate-fade-right rtl:animate-fade-left',
+  zoom: 'animate-zoom-in',
+};
 
 const prefersReducedMotion = (): boolean =>
   typeof window !== 'undefined' &&
@@ -23,10 +35,16 @@ const prefersReducedMotion = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Fades content up the first time it scrolls into view.
+ * Animates content in (fade-up by default) the first time it scrolls into view.
  * Content is visible immediately when motion is reduced or IntersectionObserver is unavailable.
  */
-export function Reveal({ children, className, delay = 0, as: Tag = 'div' }: RevealProps) {
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+  as: Tag = 'div',
+  variant = 'up',
+}: RevealProps) {
   const ref = useRef<HTMLElement | null>(null);
   const [visible, setVisible] = useState(
     () => prefersReducedMotion() || typeof IntersectionObserver === 'undefined',
@@ -64,10 +82,15 @@ export function Reveal({ children, className, delay = 0, as: Tag = 'div' }: Reve
         ref.current = node;
       }}
       style={style}
+      data-revealed={visible}
       onAnimationEnd={(event: AnimationEvent<HTMLElement>) => {
         if (event.target === event.currentTarget) setSettled(true);
       }}
-      className={cn(visible ? (settled ? undefined : 'animate-fade-up') : 'opacity-0', className)}
+      className={cn(
+        'group/reveal',
+        visible ? (settled ? undefined : VARIANT_CLASSES[variant]) : 'opacity-0',
+        className,
+      )}
     >
       {children}
     </Tag>

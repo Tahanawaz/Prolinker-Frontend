@@ -31,6 +31,7 @@ export function Testimonials() {
         <ul className="mt-14 grid gap-5 lg:grid-cols-3">
           {copy.items.map((item, index) => (
             <Reveal
+              variant="zoom"
               as="li"
               key={item.name}
               delay={index * 90}

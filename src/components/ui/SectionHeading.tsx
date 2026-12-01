@@ -42,7 +42,10 @@ export function SectionHeading({
         >
           <span
             aria-hidden="true"
-            className={cn('h-px w-6', dark ? 'bg-accent-300/60' : 'bg-brand-600/50')}
+            className={cn(
+              'h-px w-0 group-data-[revealed=true]/reveal:w-6 group-data-[revealed=true]/reveal:animate-line-grow',
+              dark ? 'bg-accent-300/60' : 'bg-brand-600/50',
+            )}
           />
           {eyebrow}
         </p>

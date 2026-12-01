@@ -35,7 +35,13 @@ export function WorkersSection() {
             {copy.bullets.map((bullet, index) => {
               const Icon = ICONS[index] ?? HandCoins;
               return (
-                <Reveal as="li" key={bullet.title} delay={index * 90} className="flex gap-4">
+                <Reveal
+                  as="li"
+                  key={bullet.title}
+                  delay={index * 90}
+                  variant="start"
+                  className="flex gap-4"
+                >
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/5 text-accent-300">
                     <Icon className="h-6 w-6" aria-hidden="true" />
                   </span>
@@ -59,7 +65,7 @@ export function WorkersSection() {
           </div>
         </div>
 
-        <Reveal delay={150}>
+        <Reveal delay={150} variant="end">
           <EarningsCalculator />
         </Reveal>
       </div>

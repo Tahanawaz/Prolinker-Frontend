@@ -43,7 +43,10 @@ export default function FaqPage() {
               </Reveal>
             ))}
 
-            <Reveal className="flex flex-col items-start gap-6 rounded-4xl bg-brand-900 p-8 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10">
+            <Reveal
+              variant="zoom"
+              className="flex flex-col items-start gap-6 rounded-4xl bg-brand-900 p-8 text-white sm:flex-row sm:items-center sm:justify-between sm:p-10"
+            >
               <div className="flex items-start gap-4">
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-400 text-brand-950">
                   <MessagesSquare className="h-6 w-6" aria-hidden="true" />

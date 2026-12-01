@@ -103,6 +103,27 @@ describe('navbar interactions', () => {
     expect(document.body.style.overflow).toBe('');
   });
 
+  it('keeps the mobile menu free of ancestors that would collapse a fixed panel', async () => {
+    await renderAt('/');
+    const toggle = screen.getByRole('button', { name: 'Open menu' });
+    act(() => {
+      toggle.click();
+    });
+
+    const panelId = toggle.getAttribute('aria-controls');
+    const panel = panelId ? document.getElementById(panelId) : null;
+    expect(panel).not.toBeNull();
+
+    // A backdrop-filter / filter / transform on any ancestor becomes the containing
+    // block of a position:fixed child and squashes the menu to the header's height.
+    let node = panel?.parentElement ?? null;
+    while (node && node !== document.body) {
+      expect(node.className).not.toMatch(/backdrop-blur|(^|\s)(blur|filter|transform)(-|\s|$)/);
+      expect(node.className).not.toMatch(/(^|\s)animate-/);
+      node = node.parentElement;
+    }
+  });
+
   it('closes the mobile menu after navigating', async () => {
     const { memoryRouter } = await renderAt('/');
     act(() => {

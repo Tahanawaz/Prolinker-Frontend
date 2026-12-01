@@ -107,6 +107,38 @@ export default {
           from: { transform: 'scaleX(0)' },
           to: { transform: 'scaleX(1)' },
         },
+        'sheet-in': {
+          from: { opacity: '0', transform: 'translateY(-16px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'item-in': {
+          from: { opacity: '0', transform: 'translateY(10px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'page-in': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+        'fade-left': {
+          from: { opacity: '0', transform: 'translateX(-40px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'fade-right': {
+          from: { opacity: '0', transform: 'translateX(40px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'zoom-in': {
+          from: { opacity: '0', transform: 'scale(0.92)' },
+          to: { opacity: '1', transform: 'scale(1)' },
+        },
+        'line-grow': {
+          from: { width: '0' },
+          to: { width: '1.5rem' },
+        },
+        'pop-in': {
+          from: { opacity: '0', transform: 'scale(0.6)' },
+          to: { opacity: '1', transform: 'scale(1)' },
+        },
         'soft-pulse': {
           '0%, 100%': { boxShadow: '0 0 0 0 rgb(16 185 129 / 0.45)' },
           '50%': { boxShadow: '0 0 0 6px rgb(16 185 129 / 0)' },
@@ -127,6 +159,17 @@ export default {
         'nav-in': 'nav-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both',
         'soft-pulse': 'soft-pulse 2.4s ease-in-out infinite',
         'grow-x': 'grow-x 1.4s cubic-bezier(0.22, 1, 0.36, 1) 1.2s both',
+        // Mobile menu
+        'sheet-in': 'sheet-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'item-in': 'item-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both',
+        // Page change (opacity only: no transform, so sticky/fixed children behave)
+        'page-in': 'page-in 0.45s ease-out both',
+        // Scroll reveals from the sides / zoom
+        'fade-left': 'fade-left 0.8s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'fade-right': 'fade-right 0.8s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'zoom-in': 'zoom-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both',
+        'line-grow': 'line-grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both',
+        'pop-in': 'pop-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both',
       },
     },
   },

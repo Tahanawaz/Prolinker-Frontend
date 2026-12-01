@@ -17,7 +17,11 @@ export function FaqSection() {
       <div className="container grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
           <SectionHeading id="faq-heading" align="start" {...copy} />
-          <Reveal delay={120} className="mt-8 rounded-3xl bg-brand-50 p-6 ring-1 ring-brand-100">
+          <Reveal
+            delay={120}
+            variant="start"
+            className="mt-8 rounded-3xl bg-brand-50 p-6 ring-1 ring-brand-100"
+          >
             <MessagesSquare className="h-8 w-8 text-brand-700" aria-hidden="true" />
             <div className="mt-4 flex flex-wrap gap-3">
               <ButtonLink to="/faq" variant="primary">
@@ -30,7 +34,7 @@ export function FaqSection() {
             </div>
           </Reveal>
         </div>
-        <Reveal delay={100}>
+        <Reveal delay={100} variant="end">
           <Accordion items={copy.items} />
         </Reveal>
       </div>

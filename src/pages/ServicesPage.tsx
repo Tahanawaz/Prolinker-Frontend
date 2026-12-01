@@ -84,6 +84,7 @@ export default function ServicesPage() {
               const Icon = GUARANTEE_ICONS[index] ?? ShieldCheck;
               return (
                 <Reveal
+                  variant="zoom"
                   as="li"
                   key={item.title}
                   delay={index * 80}

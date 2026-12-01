@@ -79,7 +79,7 @@ export function Footer() {
                   <li key={link.to + link.label}>
                     <Link
                       to={link.to}
-                      className="text-sm text-brand-100/70 transition-colors hover:text-accent-300"
+                      className="bg-gradient-to-r from-accent-300 to-accent-300 bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 text-sm text-brand-100/70 transition-all duration-300 hover:bg-[length:100%_1px] hover:text-accent-300 rtl:bg-right-bottom"
                     >
                       {link.label}
                     </Link>

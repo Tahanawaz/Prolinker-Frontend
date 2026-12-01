@@ -58,7 +58,12 @@ export default function TevtaPage() {
       <section className="pb-20 sm:pb-24" aria-label={copy.hero.eyebrow}>
         <div className="container grid gap-6 lg:grid-cols-2">
           {audiences.map(({ title, items, Icon, tone, iconTone, textTone, check }, index) => (
-            <Reveal key={title} delay={index * 100} className={`rounded-4xl p-8 sm:p-10 ${tone}`}>
+            <Reveal
+              key={title}
+              delay={index * 100}
+              variant={index === 0 ? 'start' : 'end'}
+              className={`rounded-4xl p-8 sm:p-10 ${tone}`}
+            >
               <span className={`grid h-14 w-14 place-items-center rounded-2xl ${iconTone}`}>
                 <Icon className="h-7 w-7" aria-hidden="true" />
               </span>
@@ -85,6 +90,7 @@ export default function TevtaPage() {
           <ol className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {copy.steps.items.map((step, index) => (
               <Reveal
+                variant="zoom"
                 as="li"
                 key={step.title}
                 delay={index * 80}

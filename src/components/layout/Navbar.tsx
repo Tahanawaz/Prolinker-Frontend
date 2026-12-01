@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronDown } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 
@@ -65,20 +65,26 @@ export function Navbar() {
         : isActive
           ? 'text-white'
           : 'text-white/80 hover:bg-white/10 hover:text-white',
-      isActive &&
-        'after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-accent-400',
+      'after:absolute after:inset-x-3.5 after:-bottom-0.5 after:h-0.5 after:origin-center after:rounded-full after:bg-accent-400 after:transition-transform after:duration-300',
+      isActive ? 'after:scale-x-100' : 'after:scale-x-0 hover:after:scale-x-100',
     );
 
   return (
-    <header
-      ref={headerRef}
-      className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-all duration-300',
-        solid
-          ? 'border-b border-slate-200/70 bg-white/85 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.15)] backdrop-blur-xl'
-          : 'border-b border-transparent bg-transparent',
-      )}
-    >
+    <header ref={headerRef} className="fixed inset-x-0 top-0 z-50">
+      {/*
+        Frosted background on its OWN layer. A backdrop-filter on <header> itself
+        would become the containing block for the fixed mobile sheet below and
+        collapse it to the header's height (the "menu doesn't open" bug).
+      */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          'absolute inset-x-0 top-0 -z-10 h-[4.5rem] border-b transition-all duration-300',
+          solid
+            ? 'border-slate-200/70 bg-white/90 shadow-[0_8px_30px_-12px_rgb(15_23_42/0.15)] backdrop-blur-xl'
+            : 'border-transparent bg-transparent',
+        )}
+      />
       <ScrollProgress />
       <nav
         className="container flex h-[4.5rem] animate-nav-in items-center justify-between gap-4"
@@ -221,15 +227,31 @@ export function Navbar() {
               toggle('mobile');
             }}
             className={cn(
-              'grid h-11 w-11 place-items-center rounded-xl transition-colors',
+              'relative grid h-11 w-11 place-items-center rounded-xl transition-colors',
               solid ? 'text-ink hover:bg-slate-100' : 'text-white hover:bg-white/10',
             )}
           >
-            {mobileOpen ? (
-              <X className="h-6 w-6" aria-hidden="true" />
-            ) : (
-              <Menu className="h-6 w-6" aria-hidden="true" />
-            )}
+            {/* Animated hamburger ⇄ close icon */}
+            <span aria-hidden="true" className="relative block h-4 w-6">
+              <span
+                className={cn(
+                  'absolute start-0 top-0 h-0.5 w-6 rounded-full bg-current transition-all duration-300',
+                  mobileOpen && 'top-[7px] rotate-45',
+                )}
+              />
+              <span
+                className={cn(
+                  'absolute start-0 top-[7px] h-0.5 w-6 rounded-full bg-current transition-all duration-300',
+                  mobileOpen && 'scale-x-0 opacity-0',
+                )}
+              />
+              <span
+                className={cn(
+                  'absolute start-0 top-[14px] h-0.5 w-6 rounded-full bg-current transition-all duration-300',
+                  mobileOpen && 'top-[7px] -rotate-45',
+                )}
+              />
+            </span>
           </button>
         </div>
       </nav>
@@ -238,7 +260,7 @@ export function Navbar() {
       {mobileOpen ? (
         <div
           id={mobilePanelId}
-          className="fixed inset-x-0 bottom-0 top-[4.5rem] animate-fade-in overflow-y-auto overscroll-contain border-t border-slate-200 bg-white lg:hidden"
+          className="fixed inset-x-0 bottom-0 top-[4.5rem] animate-sheet-in overflow-y-auto overscroll-contain border-t border-slate-200 bg-white lg:hidden"
         >
           <div className="container flex min-h-full flex-col gap-8 py-6">
             <div>
@@ -246,12 +268,16 @@ export function Navbar() {
                 {nav.services}
               </p>
               <ul className="mt-3 grid grid-cols-2 gap-2">
-                {CATEGORY_SLUGS.map((slug) => (
-                  <li key={slug}>
+                {CATEGORY_SLUGS.map((slug, index) => (
+                  <li
+                    key={slug}
+                    className="animate-item-in"
+                    style={{ animationDelay: `${60 + index * 35}ms` }}
+                  >
                     <Link
                       to={`/services#${slug}`}
                       onClick={close}
-                      className="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-2.5 text-sm font-semibold text-ink active:bg-slate-50"
+                      className="flex items-center gap-2.5 rounded-2xl border border-slate-200 p-2.5 text-sm font-semibold text-ink transition-colors active:scale-[0.98] active:bg-slate-50"
                     >
                       <CategoryIcon slug={slug} size="sm" />
                       <span className="truncate">{categories[slug].name}</span>
@@ -262,8 +288,12 @@ export function Navbar() {
             </div>
 
             <ul className="divide-y divide-slate-100 border-y border-slate-100">
-              {nav.links.map((link) => (
-                <li key={link.to}>
+              {nav.links.map((link, index) => (
+                <li
+                  key={link.to}
+                  className="animate-item-in"
+                  style={{ animationDelay: `${340 + index * 50}ms` }}
+                >
                   <NavLink
                     to={link.to}
                     onClick={close}
@@ -284,7 +314,10 @@ export function Navbar() {
               ))}
             </ul>
 
-            <div className="mt-auto grid gap-3 pb-[env(safe-area-inset-bottom)]">
+            <div
+              className="mt-auto grid animate-item-in gap-3 pb-[env(safe-area-inset-bottom)]"
+              style={{ animationDelay: '600ms' }}
+            >
               <ButtonLink to="/signup" variant="accent" size="lg" onClick={close}>
                 {nav.signup}
               </ButtonLink>

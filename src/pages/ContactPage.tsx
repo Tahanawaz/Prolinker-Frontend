@@ -99,7 +99,7 @@ export default function ContactPage() {
 
       <section className="section bg-slate-50">
         <div className="container grid gap-8 lg:grid-cols-[1.3fr_0.7fr]">
-          <Reveal className="card p-6 sm:p-10">
+          <Reveal variant="start" className="card p-6 sm:p-10">
             <h2 className="text-2xl font-extrabold text-ink">{copy.form.title}</h2>
             <p className="mt-2 text-ink-muted">{copy.form.description}</p>
 
@@ -195,6 +195,7 @@ export default function ContactPage() {
           </Reveal>
 
           <Reveal
+            variant="end"
             delay={120}
             className="relative isolate overflow-hidden rounded-4xl bg-brand-950 p-6 text-white sm:p-10"
           >

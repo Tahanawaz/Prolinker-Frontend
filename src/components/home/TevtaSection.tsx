@@ -58,7 +58,7 @@ export function TevtaSection() {
       aria-labelledby="tevta-heading"
     >
       <div className="container grid items-center gap-16 lg:grid-cols-2 lg:gap-20">
-        <Reveal className="order-2 px-4 pb-8 lg:order-1">
+        <Reveal variant="start" className="order-2 px-4 pb-8 lg:order-1">
           <CertificateVisual title={copy.badgeTitle} body={copy.badgeBody} />
         </Reveal>
 
@@ -66,7 +66,13 @@ export function TevtaSection() {
           <SectionHeading id="tevta-heading" align="start" {...copy} />
           <ul className="mt-8 space-y-4">
             {copy.points.map((point, index) => (
-              <Reveal as="li" key={point} delay={index * 80} className="flex items-start gap-3">
+              <Reveal
+                as="li"
+                key={point}
+                delay={index * 80}
+                variant="end"
+                className="flex items-start gap-3"
+              >
                 <CircleCheck
                   className="mt-0.5 h-6 w-6 shrink-0 text-brand-600"
                   aria-hidden="true"

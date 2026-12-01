@@ -33,7 +33,11 @@ export default function AboutPage() {
             eyebrow={copy.story.eyebrow}
             title={copy.story.title}
           />
-          <Reveal delay={100} className="space-y-5 text-lg leading-relaxed text-ink-muted">
+          <Reveal
+            delay={100}
+            variant="end"
+            className="space-y-5 text-lg leading-relaxed text-ink-muted"
+          >
             {copy.story.paragraphs.map((paragraph) => (
               <p key={paragraph.slice(0, 24)}>{paragraph}</p>
             ))}

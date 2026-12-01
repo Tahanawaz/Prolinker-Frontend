@@ -48,6 +48,7 @@ export default function ForWorkersPage() {
               const Icon = BENEFIT_ICONS[index] ?? HandCoins;
               return (
                 <Reveal
+                  variant="zoom"
                   as="li"
                   key={item.title}
                   delay={(index % 3) * 80}
@@ -77,7 +78,7 @@ export default function ForWorkersPage() {
           className="absolute -end-40 -top-20 -z-10 h-[28rem] w-[28rem] rounded-full bg-brand-500/25 blur-3xl"
         />
         <div className="container grid items-start gap-14 lg:grid-cols-2 lg:gap-20">
-          <Reveal>
+          <Reveal variant="start">
             <EarningsCalculator />
           </Reveal>
           <div id="bonus" className="scroll-mt-28">
@@ -85,6 +86,7 @@ export default function ForWorkersPage() {
             <ul className="mt-8 space-y-4">
               {copy.bonus.tiers.map((tier, index) => (
                 <Reveal
+                  variant="zoom"
                   as="li"
                   key={tier.name}
                   delay={index * 90}
@@ -131,7 +133,13 @@ export default function ForWorkersPage() {
             </div>
             <ul className="space-y-4 border-t border-slate-200 p-8 sm:p-12 lg:border-s lg:border-t-0">
               {copy.fund.points.map((point, index) => (
-                <Reveal as="li" key={point} delay={index * 80} className="flex items-start gap-3">
+                <Reveal
+                  as="li"
+                  key={point}
+                  delay={index * 80}
+                  variant="end"
+                  className="flex items-start gap-3"
+                >
                   <CircleCheck
                     className="mt-0.5 h-6 w-6 shrink-0 text-brand-600"
                     aria-hidden="true"
@@ -165,7 +173,13 @@ export default function ForWorkersPage() {
             <SectionHeading id="steps-heading" align="start" {...copy.steps} />
             <ol className="relative mt-8 space-y-6 border-s-2 border-dashed border-brand-200 ps-8">
               {copy.steps.items.map((step, index) => (
-                <Reveal as="li" key={step.title} delay={index * 80} className="relative">
+                <Reveal
+                  as="li"
+                  key={step.title}
+                  delay={index * 80}
+                  variant="start"
+                  className="relative"
+                >
                   <span className="absolute -start-[3.15rem] top-0 grid h-10 w-10 place-items-center rounded-full bg-brand-700 font-display font-bold text-white ring-4 ring-slate-50">
                     {index + 1}
                   </span>

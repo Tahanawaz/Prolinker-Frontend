@@ -22,6 +22,7 @@ export function FeaturesSection() {
             const featured = index === 0;
             return (
               <Reveal
+                variant="zoom"
                 as="li"
                 key={item.title}
                 delay={(index % 3) * 80}
