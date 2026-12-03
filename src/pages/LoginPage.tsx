@@ -45,8 +45,9 @@ function LoginForm() {
   const onSubmit = async (values: LoginForm) => {
     setFormError(null);
     try {
-      await login(values.email, values.password);
-      void navigate(safeRedirectPath(params.get('next')), { replace: true });
+      const user = await login(values.email, values.password);
+      const home = user.role === 'admin' || user.role === 'super_admin' ? '/admin' : '/dashboard';
+      void navigate(safeRedirectPath(params.get('next'), home), { replace: true });
     } catch (error) {
       setFormError(authErrorMessage(error, auth.errors));
     }

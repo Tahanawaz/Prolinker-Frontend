@@ -20,8 +20,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
 /** Login / signup pages: already signed-in users go straight to their dashboard. */
 export function GuestOnly({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   if (status === 'loading') return <PageLoader />;
-  if (status === 'authenticated') return <Navigate to="/dashboard" replace />;
+  if (status === 'authenticated') {
+    const admin = user?.role === 'admin' || user?.role === 'super_admin';
+    return <Navigate to={admin ? '/admin' : '/dashboard'} replace />;
+  }
   return children;
 }

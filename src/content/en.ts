@@ -931,7 +931,13 @@ export const en: SiteContent = {
       loginLink: 'Log in',
       checkEmailTitle: 'Check your email',
       checkEmailBody:
-        'We sent a confirmation link to {email}. Open it to activate your account, then log in.',
+        'We sent a 6-digit verification code to {email}. Enter it below to activate your account.',
+      codeLabel: 'Verification code',
+      verify: 'Verify and continue',
+      verifying: 'Verifying…',
+      resend: 'Resend code',
+      resent: 'A new code has been sent to your email.',
+      codeInvalid: 'Enter the 6-digit code from your email.',
       backToLogin: 'Go to log in',
     },
     forgot: {

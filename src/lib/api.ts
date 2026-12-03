@@ -42,6 +42,8 @@ const refreshHttp = axios.create({ baseURL: env.VITE_API_URL, timeout: 15_000 })
 const NO_REFRESH_PATHS = [
   '/auth/login',
   '/auth/register',
+  '/auth/verify-email',
+  '/auth/resend-code',
   '/auth/refresh',
   '/auth/forgot-password',
 ];

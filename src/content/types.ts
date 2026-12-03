@@ -268,6 +268,12 @@ export interface AuthContent {
     loginLink: string;
     checkEmailTitle: string;
     checkEmailBody: string;
+    codeLabel: string;
+    verify: string;
+    verifying: string;
+    resend: string;
+    resent: string;
+    codeInvalid: string;
     backToLogin: string;
   };
   forgot: {

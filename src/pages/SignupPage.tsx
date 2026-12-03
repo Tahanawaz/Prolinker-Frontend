@@ -10,7 +10,7 @@ import {
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
@@ -35,11 +35,14 @@ function SignupForm() {
   const { auth } = useContent();
   const copy = auth.signup;
   const e = auth.errors;
-  const { register: signUp } = useAuth();
+  const { register: signUp, verifyEmail, resendCode } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [formError, setFormError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Same rules as the API (backend/shared), so users see problems before submitting.
   const schema = useMemo(
@@ -126,6 +129,38 @@ function SignupForm() {
     }
   };
 
+  const onVerify = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (!sentTo) return;
+    setFormError(null);
+    setNotice(null);
+    if (!/^d{6,10}$/.test(code)) {
+      setFormError(copy.codeInvalid);
+      return;
+    }
+    setVerifying(true);
+    try {
+      await verifyEmail(sentTo, code);
+      void navigate('/dashboard', { replace: true });
+    } catch (error) {
+      setFormError(authErrorMessage(error, e));
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const onResend = async () => {
+    if (!sentTo) return;
+    setFormError(null);
+    setNotice(null);
+    try {
+      await resendCode(sentTo);
+      setNotice(copy.resent);
+    } catch (error) {
+      setFormError(authErrorMessage(error, e));
+    }
+  };
+
   if (sentTo) {
     return (
       <AuthShell title={copy.checkEmailTitle}>
@@ -136,7 +171,49 @@ function SignupForm() {
           <p className="mt-5 text-[15px] leading-relaxed text-ink-soft">
             {copy.checkEmailBody.replace('{email}', sentTo)}
           </p>
-          <ButtonLink to="/login" className="mt-7 h-12 w-full text-[15px]">
+          <form
+            noValidate
+            onSubmit={(ev) => void onVerify(ev)}
+            className="mt-6 space-y-4 text-start"
+          >
+            {formError ? <FormAlert>{formError}</FormAlert> : null}
+            {notice ? (
+              <p role="status" className="text-center text-[13px] text-brand-700">
+                {notice}
+              </p>
+            ) : null}
+            <Field id="su-code" label={copy.codeLabel} required>
+              <Input
+                id="su-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={10}
+                dir="ltr"
+                placeholder="123456"
+                value={code}
+                onChange={(ev) => {
+                  setCode(ev.target.value.replace(/D/g, ''));
+                }}
+                className="text-center text-xl tracking-[0.4em]"
+              />
+            </Field>
+            <Button
+              type="submit"
+              variant="accent"
+              className="h-12 w-full text-[15px]"
+              disabled={verifying}
+            >
+              {verifying ? copy.verifying : copy.verify}
+            </Button>
+            <button
+              type="button"
+              onClick={() => void onResend()}
+              className="block w-full text-center text-[13px] font-medium text-brand-700 hover:underline"
+            >
+              {copy.resend}
+            </button>
+          </form>
+          <ButtonLink to="/login" variant="ghost" className="mt-4 h-11 w-full text-[14px]">
             {copy.backToLogin}
           </ButtonLink>
         </div>

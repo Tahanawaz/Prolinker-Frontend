@@ -1,0 +1,481 @@
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  useEffect,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react';
+
+import { Button } from '@/components/ui/Button';
+import { Input, Select } from '@/components/ui/Field';
+import { cn } from '@/lib/cn';
+
+// ---- Layout -----------------------------------------------------------------
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-[1.375rem]">
+          {title}
+        </h1>
+        {subtitle ? <p className="mt-0.5 text-[13px] text-ink-muted">{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </div>
+  );
+}
+
+/** Flat, bordered surface: the building block of every screen. */
+export function Panel({
+  title,
+  subtitle,
+  action,
+  className,
+  bodyClassName,
+  children,
+}: {
+  title?: string;
+  subtitle?: string;
+  action?: ReactNode;
+  className?: string;
+  bodyClassName?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={cn('rounded-xl border border-slate-200 bg-white', className)}>
+      {title ? (
+        <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-ink">{title}</h2>
+            {subtitle ? <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p> : null}
+          </div>
+          {action}
+        </header>
+      ) : null}
+      <div className={cn('p-4 sm:p-5', bodyClassName)}>{children}</div>
+    </section>
+  );
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-slate-100', className)} />
+  );
+}
+
+// ---- Data display -------------------------------------------------------------
+export function Sparkline({ values, color = '#10b981' }: { values: number[]; color?: string }) {
+  if (values.length < 2) return null;
+  const max = Math.max(1, ...values);
+  const w = 100;
+  const h = 28;
+  const pts = values.map(
+    (v, i) => `${(i / (values.length - 1)) * w},${h - 2 - (v / max) * (h - 6)}`,
+  );
+  const flat = values.every((v) => v === 0);
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="h-7 w-full"
+    >
+      {flat ? (
+        <line x1="0" x2={w} y1={h - 2} y2={h - 2} stroke="#e2e8f0" strokeWidth="1.5" />
+      ) : (
+        <>
+          <polygon points={`0,${h} ${pts.join(' ')} ${w},${h}`} fill={color} opacity="0.1" />
+          <polyline
+            points={pts.join(' ')}
+            fill="none"
+            stroke={color}
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function Kpi({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  trend,
+  spark,
+  sparkColor,
+  loading,
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  icon: LucideIcon;
+  /** Percentage change; undefined hides the badge. */
+  trend?: number | undefined;
+  spark?: number[] | undefined;
+  sparkColor?: string;
+  loading?: boolean;
+}) {
+  return (
+    <div className="flex h-full min-h-[8.5rem] flex-col rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-2 truncate text-xs font-medium text-ink-muted">
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          {label}
+        </p>
+        {trend !== undefined && Number.isFinite(trend) ? (
+          <span
+            title="Second half of the selected range vs the first half"
+            className={cn(
+              'inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
+              trend >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
+            )}
+          >
+            {trend >= 0 ? (
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <ArrowDownRight className="h-3 w-3" aria-hidden="true" />
+            )}
+            {Math.abs(Math.round(trend))}%
+          </span>
+        ) : null}
+      </div>
+      {loading ? (
+        <Skeleton className="mt-2 h-7 w-24" />
+      ) : (
+        <p
+          className="mt-1.5 truncate font-display text-[1.65rem] font-bold tabular-nums leading-none text-ink"
+          dir="ltr"
+        >
+          {value}
+        </p>
+      )}
+      <div className="mt-auto pt-3">
+        {spark ? <Sparkline values={spark} color={sparkColor ?? '#10b981'} /> : null}
+        <p className="mt-1.5 truncate text-xs text-ink-muted" title={hint}>
+          {hint ?? ' '}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function Pill({
+  tone,
+  children,
+}: {
+  tone: 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'violet';
+  children: ReactNode;
+}) {
+  const dot = {
+    green: 'bg-emerald-500',
+    amber: 'bg-amber-500',
+    red: 'bg-rose-500',
+    slate: 'bg-slate-400',
+    blue: 'bg-sky-500',
+    violet: 'bg-violet-500',
+  };
+  const text = {
+    green: 'text-emerald-700 bg-emerald-50',
+    amber: 'text-amber-700 bg-amber-50',
+    red: 'text-rose-700 bg-rose-50',
+    slate: 'text-slate-600 bg-slate-100',
+    blue: 'text-sky-700 bg-sky-50',
+    violet: 'text-violet-700 bg-violet-50',
+  };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium capitalize',
+        text[tone],
+      )}
+    >
+      <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', dot[tone])} />
+      {children}
+    </span>
+  );
+}
+
+const AVATAR_TONES = [
+  'bg-sky-100 text-sky-700',
+  'bg-violet-100 text-violet-700',
+  'bg-emerald-100 text-emerald-700',
+  'bg-amber-100 text-amber-700',
+  'bg-rose-100 text-rose-700',
+];
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  const tone =
+    AVATAR_TONES[
+      Array.from({ length: name.length }, (_, i) => name.charCodeAt(i)).reduce((t, c) => t + c, 0) %
+        AVATAR_TONES.length
+    ] ?? AVATAR_TONES[0];
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold',
+        tone,
+        className,
+      )}
+    >
+      {initials || '?'}
+    </span>
+  );
+}
+
+/** Compact table inside a panel: sticky header, scrolls sideways on small screens. */
+export function DataTable({ head, children }: { head: ReactNode[]; children: ReactNode }) {
+  return (
+    <div className="-mx-4 overflow-x-auto sm:-mx-5">
+      <table className="min-w-full text-start text-[13px]">
+        <thead>
+          <tr className="border-y border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-ink-muted">
+            {head.map((h, i) => (
+              <th
+                key={i}
+                scope="col"
+                className="whitespace-nowrap px-4 py-2 text-start font-semibold first:ps-4 last:pe-4 sm:first:ps-5 sm:last:pe-5"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+export const Td = ({ className, children }: { className?: string; children?: ReactNode }) => (
+  <td
+    className={cn(
+      'px-4 py-2.5 align-middle first:ps-4 last:pe-4 sm:first:ps-5 sm:last:pe-5',
+      className,
+    )}
+  >
+    {children}
+  </td>
+);
+
+export function EmptyState({
+  icon: Icon,
+  title,
+  children,
+  action,
+}: {
+  icon?: LucideIcon;
+  title?: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+      {Icon ? (
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-slate-500">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+      ) : null}
+      {title ? <p className="text-sm font-semibold text-ink">{title}</p> : null}
+      <p className="max-w-xs text-[13px] text-ink-muted">{children}</p>
+      {action ? <div className="mt-2">{action}</div> : null}
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <div className="space-y-3 py-1" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3">
+          <Skeleton className="h-8 w-8 rounded-full" />
+          <Skeleton className="h-3.5 w-1/4" />
+          <Skeleton className="ms-auto h-3.5 w-1/5" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Pagination({
+  page,
+  pageSize,
+  total,
+  onPage,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPage: (page: number) => void;
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  return (
+    <div className="-mb-1 mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-ink-muted">
+      <span>
+        Showing{' '}
+        <strong className="text-ink">
+          {from}–{to}
+        </strong>{' '}
+        of {total.toLocaleString()}
+      </span>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          className="!h-8 !px-2"
+          disabled={page <= 1}
+          aria-label="Previous page"
+          onClick={() => {
+            onPage(page - 1);
+          }}
+        >
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+        </Button>
+        <span className="px-2 tabular-nums">
+          {page} / {pages}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="!h-8 !px-2"
+          disabled={page >= pages}
+          aria-label="Next page"
+          onClick={() => {
+            onPage(page + 1);
+          }}
+        >
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ---- Compact form controls (toolbar-sized) -------------------------------------
+export function SearchField(props: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <Input icon={Search} {...props} className={cn('!h-9 !rounded-lg !text-sm', props.className)} />
+  );
+}
+export function FilterSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <Select {...props} className={cn('!h-9 !rounded-lg !text-sm', props.className)} />;
+}
+export function Toolbar({ children }: { children: ReactNode }) {
+  return <div className="mb-4 flex flex-wrap items-center gap-2.5">{children}</div>;
+}
+
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  items,
+  label,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  items: { id: T; label: string }[];
+  label: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex rounded-lg bg-slate-100 p-0.5">
+      {items.map((it) => (
+        <button
+          key={it.id}
+          role="tab"
+          type="button"
+          aria-selected={value === it.id}
+          onClick={() => {
+            onChange(it.id);
+          }}
+          className={cn(
+            'whitespace-nowrap rounded-md px-3 py-1 text-xs font-semibold transition-colors',
+            value === it.id ? 'bg-white text-ink shadow-sm' : 'text-ink-muted hover:text-ink',
+          )}
+        >
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Modal({
+  title,
+  onClose,
+  children,
+  size = 'md',
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  size?: 'sm' | 'md';
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-end p-0 sm:place-items-center sm:p-4">
+      <button
+        type="button"
+        aria-label="Close dialog"
+        tabIndex={-1}
+        onClick={onClose}
+        className="absolute inset-0 cursor-default bg-slate-950/50 backdrop-blur-[2px]"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={cn(
+          'relative max-h-[92dvh] w-full animate-fade-up overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lift sm:rounded-2xl',
+          size === 'sm' ? 'max-w-sm' : 'max-w-lg',
+        )}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-lg p-1 text-ink-muted hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

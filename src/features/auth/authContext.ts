@@ -9,6 +9,9 @@ export interface AuthContextValue {
   user: CurrentUser | null;
   login: (email: string, password: string) => Promise<CurrentUser>;
   register: (input: RegisterInput) => Promise<RegisterResult>;
+  /** Confirm the emailed code; signs the user in on success. */
+  verifyEmail: (email: string, code: string) => Promise<CurrentUser>;
+  resendCode: (email: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 

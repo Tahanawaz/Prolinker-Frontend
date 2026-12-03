@@ -10,6 +10,42 @@ export const router = createBrowserRouter([
     element: <RootProviders />,
     children: [
       {
+        path: 'admin',
+        lazy: () => import('@/features/admin/AdminLayout').then((m) => ({ Component: m.default })),
+        children: [
+          {
+            index: true,
+            lazy: () =>
+              import('@/pages/admin/AdminOverviewPage').then((m) => ({ Component: m.default })),
+          },
+          {
+            path: 'users',
+            lazy: () =>
+              import('@/pages/admin/AdminUsersPage').then((m) => ({ Component: m.default })),
+          },
+          {
+            path: 'workers',
+            lazy: () =>
+              import('@/pages/admin/AdminWorkersPage').then((m) => ({ Component: m.default })),
+          },
+          {
+            path: 'categories',
+            lazy: () =>
+              import('@/pages/admin/AdminCategoriesPage').then((m) => ({ Component: m.default })),
+          },
+          {
+            path: 'settings',
+            lazy: () =>
+              import('@/pages/admin/AdminSettingsPage').then((m) => ({ Component: m.default })),
+          },
+          {
+            path: 'audit',
+            lazy: () =>
+              import('@/pages/admin/AdminAuditPage').then((m) => ({ Component: m.default })),
+          },
+        ],
+      },
+      {
         element: <PublicLayout />,
         children: [
           {

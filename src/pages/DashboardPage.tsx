@@ -17,7 +17,7 @@ import {
   WifiOff,
   type LucideIcon,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/Badge';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -248,6 +248,9 @@ function DashboardContentView() {
   });
 
   if (!user) return null;
+  if (user.role === 'admin' || user.role === 'super_admin') {
+    return <Navigate to="/admin" replace />;
+  }
   const firstName = user.fullName.split(' ')[0] ?? user.fullName;
 
   const onLogout = async () => {
@@ -271,11 +274,7 @@ function DashboardContentView() {
               {copy.greeting.replace('{name}', firstName)}
             </h1>
             <p className="mt-2 text-brand-100/75">
-              {user.role === 'customer'
-                ? copy.customer.subtitle
-                : user.role === 'worker'
-                  ? copy.worker.subtitle
-                  : copy.admin.subtitle}
+              {user.role === 'customer' ? copy.customer.subtitle : copy.worker.subtitle}
             </p>
           </div>
           <Button variant="glass" onClick={() => void onLogout()}>
