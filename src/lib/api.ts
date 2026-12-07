@@ -90,6 +90,10 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
   const path = config.url ?? '';
   if (retried.has(config) || NO_REFRESH_PATHS.some((p) => path.startsWith(p))) throw error;
 
+  // A wrong current password is not an expired session: don't refresh and resend.
+  const body = error.response.data as Partial<ApiFailure> | undefined;
+  if (body?.error?.code === 'INVALID_CREDENTIALS') throw error;
+
   const session = await refreshSession();
   if (!session) throw error;
 

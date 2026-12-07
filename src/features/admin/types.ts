@@ -38,6 +38,7 @@ export interface AdminAnalytics {
 }
 
 export interface AdminUser {
+  avatarUrl: string | null;
   id: string;
   email: string | null;
   fullName: string;
@@ -49,6 +50,7 @@ export interface AdminUser {
 }
 
 export interface AdminWorker {
+  avatarUrl: string | null;
   id: string;
   fullName: string;
   email: string | null;
@@ -91,4 +93,24 @@ export interface AuditLogEntry {
   targetId: string | null;
   metadata: Record<string, unknown>;
   createdAt: string;
+}
+
+export interface SecurityOverview {
+  failedAdminLogins24h: number;
+  admins: {
+    id: string;
+    avatarUrl: string | null;
+    fullName: string;
+    email: string | null;
+    role: UserRole;
+    isActive: boolean;
+    lastSignInAt: string | null;
+  }[];
+  events: {
+    id: string;
+    action: string;
+    who: string | null;
+    ip: string | null;
+    createdAt: string;
+  }[];
 }

@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 
-import { useFeedback } from '@/features/admin/feedbackContext';
+import { useFeedback } from '@/components/app/feedbackContext';
 
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { FormAlert } from '@/components/ui/FormAlert';
-import { errorText, fmtDate } from '@/features/admin/hooks';
+import { errorText, fmtDate } from '@/components/app/hooks';
 import type { PlatformSettings } from '@/features/admin/types';
-import { PageHeader, Panel, Skeleton } from '@/features/admin/ui';
+import { PageHeader, Panel, Skeleton } from '@/components/app/ui';
 import { useAuth } from '@/features/auth/authContext';
 import { api } from '@/lib/api';
+import { formatPKR } from '@/lib/format';
 
 const pct = (rate: number) => (rate * 100).toFixed(2).replace(/.?0+$/, '');
 
@@ -100,6 +101,7 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           }}
         />
       </Field>
+      <RatePreview commission={Number(commission) / 100} fund={Number(fund) / 100} />
       <p className="text-xs text-ink-muted">Last updated {fmtDate(settings.updatedAt)}.</p>
       {isSuper ? (
         <Button size="sm" type="submit" disabled={save.isPending}>
@@ -109,5 +111,28 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
         <p className="text-sm text-ink-muted">Only a super admin can change these values.</p>
       )}
     </form>
+  );
+}
+
+function RatePreview({ commission, fund }: { commission: number; fund: number }) {
+  const job = 1000;
+  const fee = job * commission;
+  const rows = [
+    ['Worker receives', job - fee],
+    ['ProLinker keeps', fee - fee * fund],
+    ['Goes to emergency fund', fee * fund],
+  ] as const;
+  return (
+    <div className="rounded-xl bg-slate-50 p-4">
+      <p className="text-xs font-semibold text-ink">On a {formatPKR(job)} job</p>
+      <dl className="mt-2 space-y-1">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex justify-between text-[13px]">
+            <dt className="text-ink-muted">{label}</dt>
+            <dd className="font-semibold tabular-nums text-ink">{formatPKR(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

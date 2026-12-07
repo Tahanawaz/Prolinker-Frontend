@@ -12,6 +12,8 @@ export interface AuthContextValue {
   /** Confirm the emailed code; signs the user in on success. */
   verifyEmail: (email: string, code: string) => Promise<CurrentUser>;
   resendCode: (email: string) => Promise<void>;
+  /** Re-read the signed-in user's profile from the API (e.g. after editing it). */
+  refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 }
 

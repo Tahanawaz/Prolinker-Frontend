@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { FormAlert } from '@/components/ui/FormAlert';
 import { PasswordInput } from '@/components/ui/PasswordInput';
-import { useFeedback } from '@/features/admin/feedbackContext';
-import { errorText, fmtDate, useDebounced } from '@/features/admin/hooks';
+import { useFeedback } from '@/components/app/feedbackContext';
+import { errorText, fmtDate, useDebounced } from '@/components/app/hooks';
 import type { AdminUser, Paginated } from '@/features/admin/types';
 import {
   Avatar,
@@ -23,7 +23,7 @@ import {
   TableSkeleton,
   Td,
   Toolbar,
-} from '@/features/admin/ui';
+} from '@/components/app/ui';
 import { useAuth } from '@/features/auth/authContext';
 import { api } from '@/lib/api';
 import type { UserRole } from '@/types/api';
@@ -205,7 +205,7 @@ export default function AdminUsersPage() {
                   <tr key={u.id} className="transition-colors hover:bg-slate-50/70">
                     <Td>
                       <div className="flex items-center gap-3">
-                        <Avatar name={u.fullName} />
+                        <Avatar name={u.fullName} src={u.avatarUrl} />
                         <div className="min-w-0">
                           <p className="truncate font-medium text-ink">
                             {u.fullName}
@@ -326,7 +326,7 @@ function AddAdminModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
         <Field
           id="ad-pass"
           label="Temporary password"
-          hint="At least 8 characters with upper, lower case and a digit."
+          hint="At least 12 characters with upper, lower case and a digit."
           required
         >
           <PasswordInput

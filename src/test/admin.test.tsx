@@ -112,20 +112,20 @@ describe('admin portal', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeTruthy();
     expect(screen.getByText('Total users')).toBeTruthy();
-    expect(screen.getByText('Pending review')).toBeTruthy();
-    expect(await screen.findByText('2 workers waiting for review')).toBeTruthy();
+    expect(screen.getByText('Verified workers')).toBeTruthy();
+    expect(await screen.findByText('2 workers awaiting verification')).toBeTruthy();
     expect(await screen.findByRole('img', { name: /sign-ups per day/i })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Bookings by status' })).toBeTruthy();
-    expect(await screen.findByText('Ali Raza')).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Workers by verification status' })).toBeTruthy();
+    expect(await screen.findByText('Recent sign-ups')).toBeTruthy();
     // Audit log is a super-admin-only nav entry.
-    expect(screen.getAllByRole('link', { name: 'Audit log' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Activity log' }).length).toBeGreaterThan(0);
   });
 
   it('hides the audit log from regular admins', async () => {
     mockApi('admin');
     renderAt('/admin');
     await screen.findByRole('heading', { level: 1, name: 'Overview' });
-    expect(screen.queryByRole('link', { name: 'Audit log' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Activity log' })).toBeNull();
   });
 
   it('redirects an admin who opens the customer dashboard', async () => {

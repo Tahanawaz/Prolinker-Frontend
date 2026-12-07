@@ -29,9 +29,9 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-[1.375rem]">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
           {title}
         </h1>
         {subtitle ? <p className="mt-0.5 text-[13px] text-ink-muted">{subtitle}</p> : null}
@@ -41,7 +41,51 @@ export function PageHeader({
   );
 }
 
-/** Flat, bordered surface: the building block of every screen. */
+const CARD =
+  'rounded-2xl border border-slate-200/70 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.10)]';
+
+/** Greeting banner at the top of each overview. */
+export function HeroBanner({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle: string;
+  actions?: ReactNode;
+}) {
+  const today = new Date().toLocaleDateString('en', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  return (
+    <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 p-6 text-white shadow-[0_20px_40px_-20px_rgba(6,78,59,0.55)] sm:p-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-16 -top-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 end-1/3 h-56 w-56 rounded-full bg-amber-300/15 blur-3xl"
+      />
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-200">
+            {today}
+          </p>
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+            {title}
+          </h1>
+          <p className="mt-1 text-sm text-emerald-50/85">{subtitle}</p>
+        </div>
+        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Raised, softly shadowed surface: the building block of every screen. */
 export function Panel({
   title,
   subtitle,
@@ -58,7 +102,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={cn('rounded-xl border border-slate-200 bg-white', className)}>
+    <section className={cn(CARD, className)}>
       {title ? (
         <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
           <div className="min-w-0">
@@ -137,10 +181,17 @@ export function Kpi({
   loading?: boolean;
 }) {
   return (
-    <div className="flex h-full min-h-[8.5rem] flex-col rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
+    <div
+      className={cn(
+        CARD,
+        'flex h-full min-h-[9.5rem] flex-col p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_18px_32px_-16px_rgba(15,23,42,0.18)]',
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="flex min-w-0 items-center gap-2 truncate text-xs font-medium text-ink-muted">
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_6px_14px_-6px_rgba(4,120,87,0.7)]">
+            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+          </span>
           {label}
         </p>
         {trend !== undefined && Number.isFinite(trend) ? (
@@ -164,7 +215,7 @@ export function Kpi({
         <Skeleton className="mt-2 h-7 w-24" />
       ) : (
         <p
-          className="mt-1.5 truncate font-display text-[1.65rem] font-bold tabular-nums leading-none text-ink"
+          className="mt-4 truncate font-display text-3xl font-bold tabular-nums leading-none tracking-tight text-ink"
           dir="ltr"
         >
           {value}
@@ -206,7 +257,7 @@ export function Pill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium capitalize',
+        'ring-current/10 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset',
         text[tone],
       )}
     >
@@ -223,7 +274,16 @@ const AVATAR_TONES = [
   'bg-amber-100 text-amber-700',
   'bg-rose-100 text-rose-700',
 ];
-export function Avatar({ name, className }: { name: string; className?: string }) {
+export function Avatar({
+  name,
+  src,
+  className,
+}: {
+  name: string;
+  /** Profile photo; initials are shown when there is none. */
+  src?: string | null | undefined;
+  className?: string;
+}) {
   const tone =
     AVATAR_TONES[
       Array.from({ length: name.length }, (_, i) => name.charCodeAt(i)).reduce((t, c) => t + c, 0) %
@@ -235,6 +295,17 @@ export function Avatar({ name, className }: { name: string; className?: string }
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('');
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        className={cn('h-8 w-8 shrink-0 rounded-full bg-slate-200 object-cover', className)}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -255,12 +326,12 @@ export function DataTable({ head, children }: { head: ReactNode[]; children: Rea
     <div className="-mx-4 overflow-x-auto sm:-mx-5">
       <table className="min-w-full text-start text-[13px]">
         <thead>
-          <tr className="border-y border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-ink-muted">
+          <tr className="border-y border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">
             {head.map((h, i) => (
               <th
                 key={i}
                 scope="col"
-                className="whitespace-nowrap px-4 py-2 text-start font-semibold first:ps-4 last:pe-4 sm:first:ps-5 sm:last:pe-5"
+                className="whitespace-nowrap px-4 py-3 text-start font-semibold first:ps-4 last:pe-4 sm:first:ps-5 sm:last:pe-5"
               >
                 {h}
               </th>

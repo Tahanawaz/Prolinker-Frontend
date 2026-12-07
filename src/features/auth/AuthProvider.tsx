@@ -87,6 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.post('/auth/resend-code', { email });
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    setUser(await api.get<CurrentUser>('/auth/me'));
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -99,8 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, login, register, verifyEmail, resendCode, logout }),
-    [status, user, login, register, verifyEmail, resendCode, logout],
+    () => ({ status, user, login, register, verifyEmail, resendCode, refreshUser, logout }),
+    [status, user, login, register, verifyEmail, resendCode, refreshUser, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

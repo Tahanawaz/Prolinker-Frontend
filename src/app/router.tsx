@@ -16,32 +16,110 @@ export const router = createBrowserRouter([
           {
             index: true,
             lazy: () =>
-              import('@/pages/admin/AdminOverviewPage').then((m) => ({ Component: m.default })),
+              import('@/features/admin/pages/AdminOverviewPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'verification',
+            lazy: () =>
+              import('@/features/admin/pages/AdminVerificationPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'bookings',
+            lazy: () =>
+              import('@/features/admin/pages/AdminBookingsPage').then((m) => ({
+                Component: m.default,
+              })),
           },
           {
             path: 'users',
             lazy: () =>
-              import('@/pages/admin/AdminUsersPage').then((m) => ({ Component: m.default })),
+              import('@/features/admin/pages/AdminUsersPage').then((m) => ({
+                Component: m.default,
+              })),
           },
           {
             path: 'workers',
             lazy: () =>
-              import('@/pages/admin/AdminWorkersPage').then((m) => ({ Component: m.default })),
+              import('@/features/admin/pages/AdminWorkersPage').then((m) => ({
+                Component: m.default,
+              })),
           },
           {
             path: 'categories',
             lazy: () =>
-              import('@/pages/admin/AdminCategoriesPage').then((m) => ({ Component: m.default })),
+              import('@/features/admin/pages/AdminCategoriesPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'security',
+            lazy: () =>
+              import('@/features/admin/pages/AdminSecurityPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'account',
+            lazy: () =>
+              import('@/features/portal/pages/AccountPage').then((m) => ({ Component: m.default })),
           },
           {
             path: 'settings',
             lazy: () =>
-              import('@/pages/admin/AdminSettingsPage').then((m) => ({ Component: m.default })),
+              import('@/features/admin/pages/AdminSettingsPage').then((m) => ({
+                Component: m.default,
+              })),
           },
           {
             path: 'audit',
             lazy: () =>
-              import('@/pages/admin/AdminAuditPage').then((m) => ({ Component: m.default })),
+              import('@/features/admin/pages/AdminAuditPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+        ],
+      },
+      {
+        path: 'dashboard',
+        lazy: () =>
+          import('@/features/portal/PortalLayout').then((m) => ({ Component: m.default })),
+        children: [
+          {
+            index: true,
+            lazy: () =>
+              import('@/features/portal/pages/PortalOverviewPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'find',
+            lazy: () =>
+              import('@/features/portal/pages/FindWorkersPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'profile',
+            lazy: () =>
+              import('@/features/portal/pages/WorkerProfilePage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'bookings',
+            lazy: () =>
+              import('@/features/portal/pages/BookingsPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'account',
+            lazy: () =>
+              import('@/features/portal/pages/AccountPage').then((m) => ({ Component: m.default })),
           },
         ],
       },
@@ -96,10 +174,6 @@ export const router = createBrowserRouter([
             path: 'forgot-password',
             lazy: () =>
               import('@/pages/ForgotPasswordPage').then((m) => ({ Component: m.default })),
-          },
-          {
-            path: 'dashboard',
-            lazy: () => import('@/pages/DashboardPage').then((m) => ({ Component: m.default })),
           },
           {
             path: '*',

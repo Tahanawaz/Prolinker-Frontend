@@ -1,19 +1,16 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { BadgeCheck, FileText, HardHat, X } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { Button } from '@/components/ui/Button';
-import { Field, Textarea } from '@/components/ui/Field';
-import { FormAlert } from '@/components/ui/FormAlert';
-import { useFeedback } from '@/features/admin/feedbackContext';
-import { errorText } from '@/features/admin/hooks';
+import { useFeedback } from '@/components/app/feedbackContext';
+import { errorText } from '@/components/app/hooks';
 import type { AdminWorker, Paginated } from '@/features/admin/types';
 import {
   Avatar,
   DataTable,
   EmptyState,
-  Modal,
   PageHeader,
   Pagination,
   Panel,
@@ -21,7 +18,9 @@ import {
   TableSkeleton,
   Tabs,
   Td,
-} from '@/features/admin/ui';
+} from '@/components/app/ui';
+import { missingForApproval, useWorkerActions } from '@/features/admin/workerActions';
+import { RejectModal } from '@/features/admin/workerReview';
 import { api } from '@/lib/api';
 
 const TONE = { pending: 'amber', approved: 'green', rejected: 'red' } as const;
@@ -29,7 +28,6 @@ const PAGE_SIZE = 12;
 type Filter = '' | 'pending' | 'approved' | 'rejected';
 
 export default function AdminWorkersPage() {
-  const queryClient = useQueryClient();
   const { toast } = useFeedback();
   const [params, setParams] = useSearchParams();
   const status = (params.get('status') ?? '') as Filter;
@@ -44,38 +42,7 @@ export default function AdminWorkersPage() {
       }),
     placeholderData: keepPreviousData,
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin'] });
-  const onError = (e: unknown) => {
-    toast(errorText(e), 'error');
-  };
-
-  const approve = useMutation({
-    mutationFn: (w: AdminWorker) =>
-      api.patch(`/admin/workers/${w.id}/verification`, { status: 'approved' }),
-    onSuccess: async (_d, w) => {
-      await refresh();
-      toast(`${w.fullName} approved`);
-    },
-    onError,
-  });
-  const tevta = useMutation({
-    mutationFn: (w: AdminWorker) =>
-      api.patch(`/admin/workers/${w.id}/tevta`, { certified: !w.tevtaCertified }),
-    onSuccess: async (_d, w) => {
-      await refresh();
-      toast(w.tevtaCertified ? 'TEVTA certification removed' : 'Marked as TEVTA certified');
-    },
-    onError,
-  });
-
-  const openDoc = async (w: AdminWorker, type: 'cnic' | 'tevta') => {
-    try {
-      const { url } = await api.get<{ url: string }>(`/admin/workers/${w.id}/documents/${type}`);
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch (e) {
-      onError(e);
-    }
-  };
+  const { approve, tevta, openDoc, refresh } = useWorkerActions();
   const setFilter = (v: Filter) => {
     const next = new URLSearchParams(params);
     if (v) next.set('status', v);
@@ -132,7 +99,7 @@ export default function AdminWorkersPage() {
                 <tr key={w.id} className="align-top transition-colors hover:bg-slate-50/70">
                   <Td>
                     <div className="flex items-start gap-3">
-                      <Avatar name={w.fullName} />
+                      <Avatar name={w.fullName} src={w.avatarUrl} />
                       <div className="min-w-0">
                         <p className="font-medium text-ink">{w.fullName}</p>
                         <p className="text-xs text-ink-muted">
@@ -204,7 +171,12 @@ export default function AdminWorkersPage() {
                         <Button
                           size="sm"
                           className="!h-8"
-                          disabled={approve.isPending}
+                          disabled={approve.isPending || missingForApproval(w).length > 0}
+                          title={
+                            missingForApproval(w).length > 0
+                              ? `Missing: ${missingForApproval(w).join(', ')}`
+                              : undefined
+                          }
                           onClick={() => {
                             approve.mutate(w);
                           }}
@@ -247,61 +219,5 @@ export default function AdminWorkersPage() {
         />
       ) : null}
     </>
-  );
-}
-
-function RejectModal({
-  worker,
-  onClose,
-  onDone,
-}: {
-  worker: AdminWorker;
-  onClose: () => void;
-  onDone: () => void;
-}) {
-  const [note, setNote] = useState('');
-  const reject = useMutation({
-    mutationFn: () =>
-      api.patch(`/admin/workers/${worker.id}/verification`, { status: 'rejected', note }),
-    onSuccess: onDone,
-  });
-  return (
-    <Modal title={`Reject ${worker.fullName}`} onClose={onClose}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          reject.mutate();
-        }}
-        className="space-y-4"
-      >
-        {reject.isError ? <FormAlert>{errorText(reject.error)}</FormAlert> : null}
-        <Field
-          id="rej-note"
-          label="Reason (shown to the worker)"
-          hint="At least 5 characters."
-          required
-        >
-          <Textarea
-            id="rej-note"
-            className="!min-h-24 !text-sm"
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-            }}
-            minLength={5}
-            maxLength={1000}
-            required
-          />
-        </Field>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button size="sm" type="submit" disabled={reject.isPending || note.trim().length < 5}>
-            {reject.isPending ? 'Rejecting…' : 'Reject worker'}
-          </Button>
-        </div>
-      </form>
-    </Modal>
   );
 }

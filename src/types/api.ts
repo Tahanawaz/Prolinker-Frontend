@@ -143,6 +143,9 @@ export interface CustomerDashboard {
   bookingsByStatus: StatusCounts;
   totalBookings: number;
   recentBookings: Booking[];
+  upcoming: Booking[];
+  amountTotal: number;
+  amountThisMonth: number;
 }
 
 export interface WorkerDashboard {
@@ -155,6 +158,9 @@ export interface WorkerDashboard {
   totalJobs: number;
   jobsByStatus: StatusCounts;
   recentJobs: Booking[];
+  upcoming: Booking[];
+  amountTotal: number;
+  amountThisMonth: number;
 }
 
 export interface AdminDashboard {
@@ -170,3 +176,60 @@ export interface AdminDashboard {
 }
 
 export type Dashboard = CustomerDashboard | WorkerDashboard | AdminDashboard;
+
+// ---- Workers, categories & uploads ------------------------------------------------
+export interface Category {
+  id: string;
+  name: string;
+  nameUr: string | null;
+  slug: string;
+  icon: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+/** Safe public projection of a worker (no CNIC, no documents). */
+export interface PublicWorker {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+  city: string | null;
+  skills: string[];
+  experienceYears: number;
+  hourlyRate: number | null;
+  serviceArea: string | null;
+  bio: string | null;
+  isAvailable: boolean;
+  tevtaCertified: boolean;
+  avgRating: number;
+  totalJobs: number;
+  categoryIds: string[];
+}
+
+/** The signed-in worker's own profile (includes private fields). */
+export interface WorkerProfile extends PublicWorker {
+  email: string | null;
+  phone: string | null;
+  cnicNumber: string | null;
+  hasCnicDocument: boolean;
+  hasTevtaCertificate: boolean;
+  verificationStatus: VerificationStatus;
+  verificationNote: string | null;
+  verifiedAt: string | null;
+  profileComplete: boolean;
+}
+
+export interface DocumentUploadTarget {
+  path: string;
+  signedUrl: string;
+  token: string;
+  expiresInSeconds: number;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  isRead: boolean;
+  createdAt: string;
+}

@@ -32,6 +32,9 @@ const dashboard: CustomerDashboard = {
   bookingsByStatus: { pending: 1, completed: 2 },
   totalBookings: 3,
   recentBookings: [],
+  upcoming: [],
+  amountTotal: 0,
+  amountThisMonth: 0,
 };
 
 function renderAt(path: string) {

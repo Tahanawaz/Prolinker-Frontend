@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { FormAlert } from '@/components/ui/FormAlert';
 import { HBars } from '@/features/admin/charts';
-import { useFeedback } from '@/features/admin/feedbackContext';
-import { errorText } from '@/features/admin/hooks';
+import { useFeedback } from '@/components/app/feedbackContext';
+import { errorText } from '@/components/app/hooks';
 import { SERIES } from '@/features/admin/palette';
 import type { AdminAnalytics, AdminCategory } from '@/features/admin/types';
 import {
@@ -19,7 +19,7 @@ import {
   Pill,
   TableSkeleton,
   Td,
-} from '@/features/admin/ui';
+} from '@/components/app/ui';
 import { api } from '@/lib/api';
 
 const slugify = (v: string) =>
@@ -28,6 +28,17 @@ const slugify = (v: string) =>
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+
+const DEFAULTS = [
+  'Plumber',
+  'Electrician',
+  'Carpenter',
+  'Painter',
+  'AC Technician',
+  'Cleaner',
+  'Mason',
+  'Labourer',
+];
 
 export default function AdminCategoriesPage() {
   const queryClient = useQueryClient();
@@ -51,6 +62,24 @@ export default function AdminCategoriesPage() {
     onSuccess: async (_d, c) => {
       await refresh();
       toast(c.isActive ? `${c.name} hidden from customers` : `${c.name} is now visible`);
+    },
+    onError: (e) => {
+      toast(errorText(e), 'error');
+    },
+  });
+  const seed = useMutation({
+    mutationFn: async () => {
+      for (const [i, name] of DEFAULTS.entries()) {
+        await api.post('/admin/categories', {
+          name,
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          sortOrder: i + 1,
+        });
+      }
+    },
+    onSuccess: async () => {
+      await refresh();
+      toast('Default categories added');
     },
     onError: (e) => {
       toast(errorText(e), 'error');
@@ -99,9 +128,21 @@ export default function AdminCategoriesPage() {
             >
               Create categories like Plumber or Electrician so workers and customers can find each
               other.
+              <span className="mt-3 block">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={seed.isPending}
+                  onClick={() => {
+                    seed.mutate();
+                  }}
+                >
+                  {seed.isPending ? 'Adding…' : 'Add default categories'}
+                </Button>
+              </span>
             </EmptyState>
           ) : (
-            <DataTable head={['Category', 'Slug', 'Workers', 'Order', 'Status', '']}>
+            <DataTable head={['Category', 'Workers', 'Order', 'Status', '']}>
               {categories.data.map((c) => (
                 <tr key={c.id} className="transition-colors hover:bg-slate-50/70">
                   <Td>
@@ -112,7 +153,6 @@ export default function AdminCategoriesPage() {
                       </p>
                     ) : null}
                   </Td>
-                  <Td className="font-mono text-xs text-ink-muted">{c.slug}</Td>
                   <Td className="tabular-nums">{counts.get(c.id) ?? 0}</Td>
                   <Td className="tabular-nums text-ink-muted">{c.sortOrder}</Td>
                   <Td>
@@ -245,20 +285,7 @@ function CategoryModal({
           />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="cat-slug" label="Slug" hint="Lowercase letters, numbers, dashes." required>
-            <Input
-              id="cat-slug"
-              className={c}
-              dir="ltr"
-              value={form.slug}
-              onChange={(e) => {
-                setForm({ ...form, slug: e.target.value });
-              }}
-              pattern="[a-z0-9]+(-[a-z0-9]+)*"
-              required
-            />
-          </Field>
-          <Field id="cat-order" label="Sort order">
+          <Field id="cat-order" label="Display order" hint="Lower numbers show first.">
             <Input
               id="cat-order"
               className={c}
@@ -272,18 +299,6 @@ function CategoryModal({
             />
           </Field>
         </div>
-        <Field id="cat-icon" label="Icon key" hint="Optional, e.g. wrench, bolt.">
-          <Input
-            id="cat-icon"
-            className={c}
-            dir="ltr"
-            value={form.icon}
-            maxLength={60}
-            onChange={(e) => {
-              setForm({ ...form, icon: e.target.value });
-            }}
-          />
-        </Field>
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel

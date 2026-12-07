@@ -9,8 +9,8 @@ import {
   type ConfirmOptions,
   type Feedback,
   type ToastTone,
-} from './feedbackContext';
-import { Modal } from './ui';
+} from '@/components/app/feedbackContext';
+import { Modal } from '@/components/app/ui';
 
 interface Toast {
   id: number;
