@@ -1,9 +1,8 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Mail } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { AuthShell } from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +13,8 @@ import { useContent } from '@/content';
 import { safeRedirectPath, useAuth } from '@/features/auth/authContext';
 import { authErrorMessage } from '@/features/auth/authErrors';
 import { GuestOnly } from '@/features/auth/RouteGuards';
+import { translatedResolver } from '@/lib/forms';
+import { loginSchema, type LoginInput } from '@/shared/schemas/auth';
 
 function LoginForm() {
   const { auth } = useContent();
@@ -23,26 +24,25 @@ function LoginForm() {
   const [params] = useSearchParams();
   const [formError, setFormError] = useState<string | null>(null);
 
-  const schema = useMemo(
+  const resolver = useMemo(
     () =>
-      z.object({
-        email: z.string().trim().toLowerCase().pipe(z.email(auth.errors.email)),
-        password: z.string().min(1, auth.errors.passwordRequired),
+      translatedResolver(loginSchema, {
+        email: auth.errors.email,
+        password: auth.errors.passwordRequired,
       }),
     [auth.errors],
   );
-  type LoginForm = z.infer<typeof schema>;
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginForm>({
-    resolver: zodResolver(schema),
+  } = useForm<z.input<typeof loginSchema>, unknown, LoginInput>({
+    resolver,
     defaultValues: { email: '', password: '' },
   });
 
-  const onSubmit = async (values: LoginForm) => {
+  const onSubmit = async (values: LoginInput) => {
     setFormError(null);
     try {
       const user = await login(values.email, values.password);

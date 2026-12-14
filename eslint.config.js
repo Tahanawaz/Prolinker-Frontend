@@ -8,7 +8,8 @@ import tseslint from 'typescript-eslint';
 
 /** Frontend lint rules: strict, type-aware TypeScript + React + accessibility. */
 export default tseslint.config(
-  { ignores: ['dist/**', 'coverage/**'] },
+  // src/shared is copied from the backend, which lints it.
+  { ignores: ['dist/**', 'coverage/**', 'src/shared/**'] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,

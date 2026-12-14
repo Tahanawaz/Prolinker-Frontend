@@ -8,6 +8,7 @@ const TONE = {
   completed: 'green',
   rejected: 'red',
   cancelled: 'slate',
+  disputed: 'red',
 } as const;
 
 export function BookingStatusPill({ status }: { status: BookingStatus }) {

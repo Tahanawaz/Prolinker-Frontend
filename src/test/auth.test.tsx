@@ -94,7 +94,7 @@ describe('authentication pages', () => {
     const memoryRouter = renderAt('/login');
     await screen.findByRole('heading', { level: 1, name: /welcome back/i });
     type(/email address/i, 'Ayesha@Example.com');
-    type(/^password/i, 'Str0ngPass');
+    type(/^password/i, 'Str0ng-Pass');
     fireEvent.click(screen.getByRole('button', { name: /^log in$/i }));
 
     await waitFor(() => {
@@ -102,7 +102,7 @@ describe('authentication pages', () => {
     });
     expect(post).toHaveBeenCalledWith('/auth/login', {
       email: 'ayesha@example.com',
-      password: 'Str0ngPass',
+      password: 'Str0ng-Pass',
     });
     expect(authSession.get()?.accessToken).toBe('access');
     expect(await screen.findByRole('heading', { level: 1, name: /welcome, ayesha/i })).toBeTruthy();
@@ -115,7 +115,7 @@ describe('authentication pages', () => {
     const memoryRouter = renderAt('/login?next=//evil.example.com');
     await screen.findByRole('heading', { level: 1, name: /welcome back/i });
     type(/email address/i, 'ayesha@example.com');
-    type(/^password/i, 'Str0ngPass');
+    type(/^password/i, 'Str0ng-Pass');
     fireEvent.click(screen.getByRole('button', { name: /^log in$/i }));
 
     await waitFor(() => {
@@ -141,7 +141,7 @@ describe('authentication pages', () => {
     type(/full name/i, 'Muhammad Bilal');
     type(/email address/i, 'bilal@example.com');
     fireEvent.change(screen.getByLabelText(/^city/i), { target: { value: 'Lahore' } });
-    type(/^password/i, 'Str0ngPass');
+    type(/^password/i, 'Str0ng-Pass');
     type(/confirm password/i, 'Different1');
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
@@ -157,10 +157,10 @@ describe('authentication pages', () => {
     type(/^password/i, 'abc');
     expect(screen.getByText('Weak')).toBeTruthy();
 
-    type(/^password/i, 'Abcdefg1');
+    type(/^password/i, 'Abcdefg1!');
     expect(screen.getByText('Good')).toBeTruthy();
 
-    type(/^password/i, 'Abcdefghijk1');
+    type(/^password/i, 'Abcdefghijk1!');
     expect(screen.getByText('Strong')).toBeTruthy();
   });
 
@@ -179,8 +179,8 @@ describe('authentication pages', () => {
     type(/email address/i, 'bilal@example.com');
     type(/mobile number/i, '0300 1234567');
     fireEvent.change(screen.getByLabelText(/^city/i), { target: { value: 'Lahore' } });
-    type(/^password/i, 'Str0ngPass');
-    type(/confirm password/i, 'Str0ngPass');
+    type(/^password/i, 'Str0ng-Pass');
+    type(/confirm password/i, 'Str0ng-Pass');
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
@@ -192,8 +192,8 @@ describe('authentication pages', () => {
       fullName: 'Muhammad Bilal',
       email: 'bilal@example.com',
       city: 'Lahore',
-      password: 'Str0ngPass',
-      phone: '03001234567',
+      password: 'Str0ng-Pass',
+      phone: '+923001234567',
     });
   });
 });

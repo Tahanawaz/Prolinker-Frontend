@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, CalendarCheck, LayoutDashboard, Search, UserCog, UserRound } from 'lucide-react';
+import {
+  Bell,
+  CalendarCheck,
+  LayoutDashboard,
+  Search,
+  UserCog,
+  UserRound,
+  Wallet,
+} from 'lucide-react';
 
 import { timeAgo } from '@/components/app/hooks';
 import { useAuth } from '@/features/auth/authContext';
@@ -15,6 +23,7 @@ const GROUPS: NavGroup[] = [
       { to: '/dashboard/find', label: 'Find workers', Icon: Search, roles: ['customer'] },
       { to: '/dashboard/bookings', label: 'My bookings', Icon: CalendarCheck, roles: ['customer'] },
       { to: '/dashboard/bookings', label: 'My jobs', Icon: CalendarCheck, roles: ['worker'] },
+      { to: '/dashboard/earnings', label: 'Earnings', Icon: Wallet, roles: ['worker'] },
       { to: '/dashboard/profile', label: 'Work profile', Icon: UserCog, roles: ['worker'] },
     ],
   },
@@ -95,6 +104,7 @@ export default function PortalLayout() {
     crumbs: {
       '/dashboard/find': 'Find workers',
       '/dashboard/profile': 'Work profile',
+      '/dashboard/earnings': 'Earnings',
       '/dashboard/bookings': user?.role === 'worker' ? 'My jobs' : 'My bookings',
       '/dashboard/account': 'Account',
     },

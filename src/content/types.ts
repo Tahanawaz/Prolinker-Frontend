@@ -227,7 +227,7 @@ export interface AuthContent {
   strength: {
     label: string;
     levels: [string, string, string, string];
-    rules: { length: string; lower: string; upper: string; number: string };
+    rules: { length: string; lower: string; upper: string; number: string; special: string };
   };
   showPassword: string;
   hidePassword: string;
@@ -285,6 +285,15 @@ export interface AuthContent {
     sentTitle: string;
     sentBody: string;
     backToLogin: string;
+  };
+  reset: {
+    title: string;
+    subtitle: string;
+    submit: string;
+    submitting: string;
+    done: string;
+    invalid: string;
+    login: string;
   };
   errors: {
     email: string;

@@ -1,4 +1,3 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ArrowRight,
   HardHat,
@@ -13,7 +12,7 @@ import {
 import { useMemo, useState, type FormEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { AuthShell } from '@/components/auth/AuthShell';
 import { PasswordStrength } from '@/components/auth/PasswordStrength';
@@ -26,10 +25,14 @@ import { useContent } from '@/content';
 import { useAuth } from '@/features/auth/authContext';
 import { authErrorMessage } from '@/features/auth/authErrors';
 import { GuestOnly } from '@/features/auth/RouteGuards';
+import { signupFormSchema } from '@/features/forms/schemas';
 import { ApiClientError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { translatedResolver } from '@/lib/forms';
+import { verifyEmailSchema } from '@/shared/schemas/auth';
 
 type Role = 'customer' | 'worker';
+type SignupValues = z.input<typeof signupFormSchema>;
 
 function SignupForm() {
   const { auth } = useContent();
@@ -44,36 +47,20 @@ function SignupForm() {
   const [verifying, setVerifying] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Same rules as the API (backend/shared), so users see problems before submitting.
-  const schema = useMemo(
+  // The API's own rules (src/shared), with translated messages.
+  const resolver = useMemo(
     () =>
-      z
-        .object({
-          role: z.enum(['customer', 'worker']),
-          fullName: z.string().trim().min(2, e.name).max(120, e.name),
-          email: z.string().trim().toLowerCase().pipe(z.email(e.email)),
-          phone: z
-            .string()
-            .trim()
-            .refine((v) => v === '' || /^(\+92|0)3\d{2}\s?\d{7}$/.test(v), e.phone),
-          city: z.string().min(1, e.city),
-          password: z
-            .string()
-            .min(8, e.passwordRules)
-            .max(72, e.passwordRules)
-            .regex(/[a-z]/, e.passwordRules)
-            .regex(/[A-Z]/, e.passwordRules)
-            .regex(/\d/, e.passwordRules),
-          confirmPassword: z.string(),
-          acceptTerms: z.boolean().refine((v) => v, e.terms),
-        })
-        .refine((d) => d.password === d.confirmPassword, {
-          path: ['confirmPassword'],
-          error: e.passwordMismatch,
-        }),
+      translatedResolver(signupFormSchema, {
+        fullName: e.name,
+        email: e.email,
+        phone: e.phone,
+        city: e.city,
+        password: e.passwordRules,
+        confirmPassword: e.passwordMismatch,
+        acceptTerms: e.terms,
+      }),
     [e],
   );
-  type SignupForm = z.infer<typeof schema>;
 
   const initialRole: Role = params.get('role') === 'worker' ? 'worker' : 'customer';
   const {
@@ -83,8 +70,8 @@ function SignupForm() {
     setValue,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<SignupForm>({
-    resolver: zodResolver(schema),
+  } = useForm<SignupValues, unknown, z.output<typeof signupFormSchema>>({
+    resolver,
     defaultValues: {
       role: initialRole,
       fullName: '',
@@ -99,7 +86,7 @@ function SignupForm() {
   const role = useWatch({ control, name: 'role' });
   const password = useWatch({ control, name: 'password' });
 
-  const onSubmit = async (values: SignupForm) => {
+  const onSubmit = async (values: z.output<typeof signupFormSchema>) => {
     setFormError(null);
     try {
       const result = await signUp({
@@ -108,7 +95,7 @@ function SignupForm() {
         email: values.email,
         city: values.city,
         password: values.password,
-        ...(values.phone ? { phone: values.phone.replace(/\s/g, '') } : {}),
+        ...(values.phone ? { phone: values.phone } : {}),
       });
       if (result.requiresEmailConfirmation) {
         setSentTo(result.email);
@@ -123,6 +110,8 @@ function SignupForm() {
           if (field === 'email') setError('email', { message: e.email });
           if (field === 'phone') setError('phone', { message: e.phone });
           if (field === 'password') setError('password', { message: e.passwordRules });
+          if (field === 'fullName') setError('fullName', { message: e.name });
+          if (field === 'city') setError('city', { message: e.city });
         }
       }
       setFormError(authErrorMessage(error, e));
@@ -134,7 +123,7 @@ function SignupForm() {
     if (!sentTo) return;
     setFormError(null);
     setNotice(null);
-    if (!/^d{6,10}$/.test(code)) {
+    if (!verifyEmailSchema.shape.code.safeParse(code).success) {
       setFormError(copy.codeInvalid);
       return;
     }
@@ -192,7 +181,7 @@ function SignupForm() {
                 placeholder="123456"
                 value={code}
                 onChange={(ev) => {
-                  setCode(ev.target.value.replace(/D/g, ''));
+                  setCode(ev.target.value.replace(/\D/g, ''));
                 }}
                 className="text-center text-xl tracking-[0.4em]"
               />

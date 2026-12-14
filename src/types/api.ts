@@ -109,6 +109,7 @@ export const BOOKING_STATUSES = [
   'in_progress',
   'completed',
   'cancelled',
+  'disputed',
 ] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
@@ -134,6 +135,17 @@ export interface Booking {
   quotedAmount: number | null;
   finalAmount: number | null;
   category: { id: string; name: string; slug: string } | null;
+  timeSlot?: string | null;
+  customerConfirmedAt?: string | null;
+  payment?: {
+    amount: number;
+    commission: number;
+    workerAmount: number;
+    method: string;
+    status: string;
+    paidAt: string | null;
+  } | null;
+  review?: { rating: number; comment: string | null } | null;
   customer: BookingParty | null;
   worker: BookingParty | null;
 }

@@ -24,9 +24,7 @@ const PAGE_SIZE = 6;
 function Check({ ok, children }: { ok: boolean; children: string }) {
   const Icon = ok ? CircleCheck : CircleDashed;
   return (
-    <li
-      className={`flex items-center gap-1.5 text-xs ${ok ? 'text-emerald-700' : 'text-ink-muted'}`}
-    >
+    <li className={`flex items-center gap-1.5 text-xs ${ok ? 'text-brand-700' : 'text-ink-muted'}`}>
       <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       {children}
     </li>

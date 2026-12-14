@@ -24,7 +24,7 @@ export default function FaqPage() {
                 <li key={group.title} className="shrink-0">
                   <a
                     href={`#${groupId(index)}`}
-                    className="block rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand-300 hover:text-brand-800 lg:border-transparent lg:hover:bg-brand-50"
+                    className="flex min-h-11 items-center rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-ink-soft transition hover:border-brand-300 hover:text-brand-800 lg:border-transparent lg:hover:bg-brand-50"
                   >
                     {group.title}
                   </a>

@@ -39,7 +39,7 @@ function AuthTabs({ mode }: { mode: 'login' | 'signup' }) {
           replace
           aria-current={mode === tab.key ? 'page' : undefined}
           className={cn(
-            'relative z-10 rounded-xl py-2.5 text-center text-sm font-semibold transition-colors',
+            'relative z-10 flex min-h-11 items-center justify-center rounded-xl py-2.5 text-center text-sm font-semibold transition-colors',
             mode === tab.key ? 'text-ink' : 'text-ink-muted hover:text-ink',
           )}
         >

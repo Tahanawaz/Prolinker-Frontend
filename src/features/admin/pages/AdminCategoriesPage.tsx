@@ -1,6 +1,9 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Tags } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
@@ -20,7 +23,9 @@ import {
   TableSkeleton,
   Td,
 } from '@/components/app/ui';
+import { categoryFormSchema } from '@/features/forms/schemas';
 import { api } from '@/lib/api';
+import { applyServerErrors } from '@/lib/forms';
 
 const slugify = (v: string) =>
   v
@@ -219,6 +224,8 @@ export default function AdminCategoriesPage() {
   );
 }
 
+type CategoryForm = z.infer<typeof categoryFormSchema>;
+
 function CategoryModal({
   category,
   onClose,
@@ -228,74 +235,75 @@ function CategoryModal({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [form, setForm] = useState({
-    name: category?.name ?? '',
-    nameUr: category?.nameUr ?? '',
-    slug: category?.slug ?? '',
-    icon: category?.icon ?? '',
-    sortOrder: category?.sortOrder ?? 0,
+  const { register, handleSubmit, setValue, setError, formState } = useForm<CategoryForm>({
+    resolver: zodResolver(categoryFormSchema),
+    defaultValues: {
+      name: category?.name ?? '',
+      nameUr: category?.nameUr ?? '',
+      slug: category?.slug ?? '',
+      icon: category?.icon ?? '',
+      sortOrder: category?.sortOrder ?? 0,
+    },
   });
   const save = useMutation({
-    mutationFn: () => {
-      const body = {
-        name: form.name.trim(),
-        slug: form.slug,
-        sortOrder: form.sortOrder,
-        ...(form.nameUr.trim() ? { nameUr: form.nameUr.trim() } : {}),
-        ...(form.icon.trim() ? { icon: form.icon.trim() } : {}),
-      };
+    mutationFn: ({ nameUr, icon, ...rest }: CategoryForm) => {
+      const body = { ...rest, ...(nameUr ? { nameUr } : {}), ...(icon ? { icon } : {}) };
       return category
         ? api.patch(`/admin/categories/${category.id}`, body)
         : api.post('/admin/categories', body);
     },
     onSuccess: onDone,
+    onError: (e) => {
+      applyServerErrors(e, setError, ['name', 'nameUr', 'sortOrder']);
+    },
   });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    save.mutate();
-  };
   const c = '!h-10 !text-sm';
   return (
     <Modal title={category ? 'Edit category' : 'New category'} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          void handleSubmit((v) => {
+            save.mutate(v);
+          })(e);
+        }}
+        className="space-y-4"
+      >
         {save.isError ? <FormAlert>{errorText(save.error)}</FormAlert> : null}
-        <Field id="cat-name" label="Name" required>
+        <Field
+          id="cat-name"
+          label="Name"
+          error={formState.errors.name?.message ?? formState.errors.slug?.message}
+          required
+        >
           <Input
             id="cat-name"
             className={c}
-            value={form.name}
             maxLength={60}
-            onChange={(e) => {
-              const name = e.target.value;
-              setForm({ ...form, name, slug: category ? form.slug : slugify(name) });
-            }}
-            required
+            {...register('name', {
+              onChange: (e: ChangeEvent<HTMLInputElement>) => {
+                if (!category) setValue('slug', slugify(e.target.value));
+              },
+            })}
           />
         </Field>
-        <Field id="cat-ur" label="Name (Urdu)">
-          <Input
-            id="cat-ur"
-            className={c}
-            dir="rtl"
-            value={form.nameUr}
-            maxLength={60}
-            onChange={(e) => {
-              setForm({ ...form, nameUr: e.target.value });
-            }}
-          />
+        <Field id="cat-ur" label="Name (Urdu)" error={formState.errors.nameUr?.message}>
+          <Input id="cat-ur" className={c} dir="rtl" maxLength={60} {...register('nameUr')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="cat-order" label="Display order" hint="Lower numbers show first.">
+          <Field
+            id="cat-order"
+            label="Display order"
+            hint="Lower numbers show first."
+            error={formState.errors.sortOrder?.message}
+          >
             <Input
               id="cat-order"
               className={c}
               type="number"
               min={0}
               max={1000}
-              value={form.sortOrder}
-              onChange={(e) => {
-                setForm({ ...form, sortOrder: Number(e.target.value) });
-              }}
+              {...register('sortOrder', { valueAsNumber: true })}
             />
           </Field>
         </div>

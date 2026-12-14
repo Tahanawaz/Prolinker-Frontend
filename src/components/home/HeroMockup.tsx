@@ -26,8 +26,8 @@ export function HeroMockup() {
               MB
             </div>
             <span className="absolute -bottom-1 -end-1 grid h-6 w-6 place-items-center rounded-full bg-white">
-              <span className="absolute h-3.5 w-3.5 animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative h-3.5 w-3.5 rounded-full bg-emerald-500" />
+              <span className="absolute h-3.5 w-3.5 animate-ping rounded-full bg-brand-400 opacity-60" />
+              <span className="relative h-3.5 w-3.5 rounded-full bg-brand-500" />
             </span>
           </div>
           <div className="min-w-0 flex-1">
@@ -89,7 +89,7 @@ export function HeroMockup() {
       {/* Floating tag: booking confirmed (top, end side). Compact pill, kept inside the column. */}
       <div className="absolute end-3 top-0 animate-fade-up [animation-delay:700ms]">
         <div className="flex animate-float items-center gap-2.5 rounded-full bg-white py-2 pe-4 ps-2 shadow-lift ring-1 ring-slate-900/5">
-          <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+          <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-500 text-white">
             <CalendarCheck className="h-4 w-4" />
             <span className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-accent-400 ring-2 ring-white" />
           </span>

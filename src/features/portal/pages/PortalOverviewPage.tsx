@@ -226,7 +226,7 @@ function ProfileProgress({ data }: { data: WorkerDashboard }) {
           return (
             <li
               key={s.label}
-              className={`flex items-center gap-1.5 text-[13px] ${s.done ? 'text-emerald-700' : 'text-ink-muted'}`}
+              className={`flex items-center gap-1.5 text-[13px] ${s.done ? 'text-brand-700' : 'text-ink-muted'}`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               {s.label}
@@ -273,7 +273,7 @@ function WorkerHome({ data }: { data: WorkerDashboard }) {
       {approved ? (
         <div className="mb-4 flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200/70 bg-white p-4">
           <span
-            className={`h-3 w-3 rounded-full ${data.isAvailable ? 'bg-emerald-500 ring-4 ring-emerald-100' : 'bg-slate-300'}`}
+            className={`h-3 w-3 rounded-full ${data.isAvailable ? 'bg-brand-500 ring-4 ring-brand-100' : 'bg-slate-300'}`}
           />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">

@@ -1,6 +1,9 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, UserX, Users } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
@@ -26,6 +29,8 @@ import {
 } from '@/components/app/ui';
 import { useAuth } from '@/features/auth/authContext';
 import { api } from '@/lib/api';
+import { applyServerErrors } from '@/lib/forms';
+import { createAdminSchema, type CreateAdminInput } from '@/shared/schemas/admin';
 import type { UserRole } from '@/types/api';
 
 const ROLE_TONE = {
@@ -87,6 +92,27 @@ export default function AdminUsersPage() {
       toast(errorText(e), 'error');
     },
   });
+
+  const remove = useMutation({
+    mutationFn: (u: AdminUser) => api.delete(`/admin/users/${u.id}`),
+    onSuccess: async (_d, u) => {
+      await refresh();
+      toast(`${u.fullName} was deleted`);
+    },
+    onError: (e) => {
+      toast(errorText(e), 'error');
+    },
+  });
+
+  const onDelete = async (u: AdminUser) => {
+    const ok = await confirm({
+      title: `Delete ${u.fullName}?`,
+      body: 'The account is hidden and can no longer sign in. Bookings and payment history are kept.',
+      confirmLabel: 'Delete account',
+      tone: 'danger',
+    });
+    if (ok) remove.mutate(u);
+  };
 
   const onToggle = async (u: AdminUser) => {
     if (u.isActive) {
@@ -260,6 +286,17 @@ export default function AdminUsersPage() {
                           {u.isActive ? 'Deactivate' : 'Activate'}
                         </Button>
                       )}
+                      {locked || !isSuper ? null : (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="ms-1 !h-8 !text-red-600"
+                          disabled={remove.isPending}
+                          onClick={() => void onDelete(u)}
+                        >
+                          Delete
+                        </Button>
+                      )}
                     </Td>
                   </tr>
                 );
@@ -286,47 +323,50 @@ export default function AdminUsersPage() {
 }
 
 function AddAdminModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [form, setForm] = useState({ fullName: '', email: '', password: '' });
-  const create = useMutation({
-    mutationFn: () => api.post('/admin/admins', form),
-    onSuccess: onDone,
+  const { register, handleSubmit, setError, formState } = useForm<
+    z.input<typeof createAdminSchema>,
+    unknown,
+    CreateAdminInput
+  >({
+    resolver: zodResolver(createAdminSchema),
+    defaultValues: { fullName: '', email: '', password: '' },
   });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    create.mutate();
-  };
+  const create = useMutation({
+    mutationFn: (v: CreateAdminInput) => api.post('/admin/admins', v),
+    onSuccess: onDone,
+    onError: (e) => {
+      applyServerErrors(e, setError, ['fullName', 'email', 'password']);
+    },
+  });
   return (
     <Modal title="Add administrator" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
+      <form
+        noValidate
+        onSubmit={(e) => {
+          void handleSubmit((v) => {
+            create.mutate(v);
+          })(e);
+        }}
+        className="space-y-4"
+      >
         {create.isError ? <FormAlert>{errorText(create.error)}</FormAlert> : null}
-        <Field id="ad-name" label="Full name" required>
-          <Input
-            id="ad-name"
-            className="!h-10 !text-sm"
-            value={form.fullName}
-            onChange={(e) => {
-              setForm({ ...form, fullName: e.target.value });
-            }}
-            required
-          />
+        <Field id="ad-name" label="Full name" error={formState.errors.fullName?.message} required>
+          <Input id="ad-name" className="!h-10 !text-sm" {...register('fullName')} />
         </Field>
-        <Field id="ad-email" label="Email" required>
+        <Field id="ad-email" label="Email" error={formState.errors.email?.message} required>
           <Input
             id="ad-email"
             className="!h-10 !text-sm"
             type="email"
             dir="ltr"
-            value={form.email}
-            onChange={(e) => {
-              setForm({ ...form, email: e.target.value });
-            }}
-            required
+            {...register('email')}
           />
         </Field>
         <Field
           id="ad-pass"
           label="Temporary password"
-          hint="At least 12 characters with upper, lower case and a digit."
+          hint="At least 12 characters with upper and lower case, a number and a symbol."
+          error={formState.errors.password?.message}
           required
         >
           <PasswordInput
@@ -335,11 +375,7 @@ function AddAdminModal({ onClose, onDone }: { onClose: () => void; onDone: () =>
             showLabel="Show"
             hideLabel="Hide"
             autoComplete="new-password"
-            value={form.password}
-            onChange={(e) => {
-              setForm({ ...form, password: e.target.value });
-            }}
-            required
+            {...register('password')}
           />
         </Field>
         <div className="flex justify-end gap-2 pt-1">

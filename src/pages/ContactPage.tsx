@@ -1,30 +1,18 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Clock, Mail, MapPin, MessageCircle, Phone, Send, type LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { PageHero } from '@/components/marketing/PageHero';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
 import { Reveal } from '@/components/ui/Reveal';
 import { siteConfig } from '@/config/site';
-import { useContent, type ContactPageContent } from '@/content';
+import { useContent } from '@/content';
+import { contactFormSchema } from '@/features/forms/schemas';
+import { translatedResolver } from '@/lib/forms';
 
-function buildSchema(copy: ContactPageContent['form']) {
-  return z.object({
-    name: z.string().trim().min(2, copy.errors.name).max(120, copy.errors.name),
-    email: z.string().trim().pipe(z.email(copy.errors.email)),
-    phone: z
-      .string()
-      .trim()
-      .refine((value) => value === '' || /^(\+92|0)3\d{2}\s?\d{7}$/.test(value), copy.errors.phone),
-    topic: z.string().min(1),
-    message: z.string().trim().min(10, copy.errors.message).max(2000, copy.errors.message),
-  });
-}
-
-type ContactForm = z.infer<ReturnType<typeof buildSchema>>;
+type ContactForm = z.input<typeof contactFormSchema>;
 
 /**
  * No backend yet: on submit we open the visitor's email app with the message
@@ -32,15 +20,18 @@ type ContactForm = z.infer<ReturnType<typeof buildSchema>>;
  */
 export default function ContactPage() {
   const { contact: copy } = useContent();
-  const schema = useMemo(() => buildSchema(copy.form), [copy.form]);
+  const resolver = useMemo(
+    () => translatedResolver(contactFormSchema, copy.form.errors),
+    [copy.form],
+  );
   const [sent, setSent] = useState(false);
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ContactForm>({
-    resolver: zodResolver(schema),
+  } = useForm<ContactForm, unknown, z.output<typeof contactFormSchema>>({
+    resolver,
     defaultValues: {
       name: '',
       email: '',
@@ -51,7 +42,7 @@ export default function ContactPage() {
     mode: 'onTouched',
   });
 
-  const onSubmit = (data: ContactForm) => {
+  const onSubmit = (data: z.output<typeof contactFormSchema>) => {
     const subject = `[ProLinker] ${data.topic} - ${data.name}`;
     const body = [
       data.message,

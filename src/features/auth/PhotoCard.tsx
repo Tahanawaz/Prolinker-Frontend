@@ -8,9 +8,10 @@ import { Avatar, Panel } from '@/components/app/ui';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/authContext';
 import { api } from '@/lib/api';
+import { MAX_UPLOAD_BYTES } from '@/shared/enums';
 
 const SIZE = 512;
-const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+const SOURCE_TYPES = ['image/jpeg', 'image/png'];
 
 /**
  * Centre-crop to a square JPEG in the browser: small upload, consistent shape,
@@ -51,8 +52,8 @@ async function toSquareJpeg(file: File): Promise<Blob> {
 }
 
 async function uploadPhoto(file: File): Promise<void> {
-  if (!file.type.startsWith('image/')) throw new Error('Choose an image file');
-  if (file.size > MAX_SOURCE_BYTES) throw new Error('Choose an image under 10 MB');
+  if (!SOURCE_TYPES.includes(file.type)) throw new Error('Choose a JPG or PNG image');
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error('Choose an image under 5 MB');
   const photo = await toSquareJpeg(file);
   const target = await api.post<{ path: string; signedUrl: string }>('/auth/avatar/upload-url');
   const body = new FormData();
@@ -121,7 +122,7 @@ export function PhotoCard() {
           <input
             ref={input}
             type="file"
-            accept="image/*"
+            accept={SOURCE_TYPES.join(',')}
             className="sr-only"
             aria-label="Choose a profile photo"
             tabIndex={-1}

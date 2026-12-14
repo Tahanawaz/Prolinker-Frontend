@@ -46,6 +46,7 @@ const NO_REFRESH_PATHS = [
   '/auth/resend-code',
   '/auth/refresh',
   '/auth/forgot-password',
+  '/auth/reset-password',
 ];
 
 http.interceptors.request.use((config) => {

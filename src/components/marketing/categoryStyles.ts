@@ -32,5 +32,5 @@ export const CATEGORY_TINTS: Record<CategorySlug, string> = {
   'ac-technician': 'bg-cyan-50 text-cyan-700 ring-cyan-100',
   cleaner: 'bg-violet-50 text-violet-700 ring-violet-100',
   mason: 'bg-stone-100 text-stone-700 ring-stone-200',
-  labourer: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
+  labourer: 'bg-brand-50 text-brand-700 ring-brand-100',
 };

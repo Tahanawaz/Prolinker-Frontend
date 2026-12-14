@@ -12,6 +12,10 @@ import {
   Tags,
   UserRound,
   Users,
+  Banknote,
+  Gift,
+  HeartHandshake,
+  ShieldQuestion,
 } from 'lucide-react';
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
@@ -33,6 +37,15 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: '/admin/verification', label: 'Verification', Icon: ShieldCheck },
       { to: '/admin/bookings', label: 'Bookings', Icon: CalendarCheck },
+      { to: '/admin/disputes', label: 'Disputes', Icon: ShieldQuestion },
+    ],
+  },
+  {
+    title: 'Money',
+    items: [
+      { to: '/admin/payments', label: 'Payments', Icon: Banknote },
+      { to: '/admin/bonuses', label: 'Bonuses', Icon: Gift },
+      { to: '/admin/emergency-fund', label: 'Emergency fund', Icon: HeartHandshake },
     ],
   },
   {
@@ -57,6 +70,10 @@ const GROUPS: NavGroup[] = [
 const CRUMBS: Record<string, string> = {
   '/admin/verification': 'Verification',
   '/admin/bookings': 'Bookings',
+  '/admin/disputes': 'Disputes',
+  '/admin/payments': 'Payments',
+  '/admin/bonuses': 'Bonuses',
+  '/admin/emergency-fund': 'Emergency fund',
   '/admin/users': 'Users',
   '/admin/workers': 'Workers',
   '/admin/categories': 'Categories',

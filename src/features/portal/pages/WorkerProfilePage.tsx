@@ -1,33 +1,34 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileCheck2, UserCog } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
+import type { z } from 'zod';
 
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Textarea } from '@/components/ui/Field';
 import { useFeedback } from '@/components/app/feedbackContext';
 import { errorText } from '@/components/app/hooks';
 import { EmptyState, PageHeader, Panel, Pill, Skeleton } from '@/components/app/ui';
+import { workerFormSchema } from '@/features/forms/schemas';
 import { api } from '@/lib/api';
+import { applyServerErrors } from '@/lib/forms';
+import { MAX_UPLOAD_BYTES, UPLOAD_CONTENT_TYPES } from '@/shared/enums';
 import type { Category, DocumentUploadTarget, WorkerProfile } from '@/types/api';
 
-interface Form {
-  cnicNumber: string;
-  skills: string;
-  experienceYears: number;
-  hourlyRate: string;
-  serviceArea: string;
-  bio: string;
-}
+type FormInput = z.input<typeof workerFormSchema>;
+type FormValues = z.output<typeof workerFormSchema>;
 
-const CNIC = /^\d{5}-\d{7}-\d$/;
-const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-const MAX_BYTES = 5 * 1024 * 1024;
+/** Same limits the API and storage enforce. */
+function fileError(file: File): string {
+  if (!(UPLOAD_CONTENT_TYPES as readonly string[]).includes(file.type)) {
+    return 'Use a JPG, PNG or PDF file';
+  }
+  return file.size > MAX_UPLOAD_BYTES ? 'File must be under 5 MB' : '';
+}
 
 /** Ask the API for a signed URL, then upload the file straight to storage. */
 async function uploadDocument(type: 'cnic' | 'tevta', file: File): Promise<string> {
-  if (!TYPES.includes(file.type)) throw new Error('Use a JPG, PNG, WebP or PDF file');
-  if (file.size > MAX_BYTES) throw new Error('File must be under 5 MB');
   const target = await api.post<DocumentUploadTarget>('/worker/documents/upload-url', {
     type,
     contentType: file.type,
@@ -43,12 +44,17 @@ async function uploadDocument(type: 'cnic' | 'tevta', file: File): Promise<strin
 function ProfileForm({ profile, categories }: { profile: WorkerProfile; categories: Category[] }) {
   const { toast } = useFeedback();
   const queryClient = useQueryClient();
-  const [picked, setPicked] = useState<string[]>(profile.categoryIds);
   const [cnicFile, setCnicFile] = useState<File | null>(null);
   const [tevtaFile, setTevtaFile] = useState<File | null>(null);
-  const [categoryError, setCategoryError] = useState('');
-  const { register, handleSubmit, formState } = useForm<Form>({
+  const [fileErrors, setFileErrors] = useState({ cnic: '', tevta: '' });
+  const { register, handleSubmit, formState, control, setValue, setError } = useForm<
+    FormInput,
+    unknown,
+    FormValues
+  >({
+    resolver: zodResolver(workerFormSchema),
     defaultValues: {
+      categoryIds: profile.categoryIds,
       cnicNumber: profile.cnicNumber ?? '',
       skills: profile.skills.join(', '),
       experienceYears: profile.experienceYears,
@@ -58,20 +64,17 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
     },
   });
 
+  const picked = useWatch({ control, name: 'categoryIds' });
+
+  const pickFile = (type: 'cnic' | 'tevta', file: File | null) => {
+    const message = file ? fileError(file) : '';
+    setFileErrors((current) => ({ ...current, [type]: message }));
+    (type === 'cnic' ? setCnicFile : setTevtaFile)(message ? null : file);
+  };
+
   const save = useMutation({
-    mutationFn: async (v: Form) => {
-      const body: Record<string, unknown> = {
-        cnicNumber: v.cnicNumber.trim(),
-        skills: v.skills
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        categoryIds: picked,
-        experienceYears: v.experienceYears,
-        hourlyRate: v.hourlyRate.trim() === '' ? null : Number(v.hourlyRate),
-        serviceArea: v.serviceArea.trim(),
-        bio: v.bio.trim() === '' ? null : v.bio.trim(),
-      };
+    mutationFn: async (v: FormValues) => {
+      const body: Record<string, unknown> = { ...v };
       if (cnicFile) body.cnicDocumentPath = await uploadDocument('cnic', cnicFile);
       if (tevtaFile) body.tevtaCertificatePath = await uploadDocument('tevta', tevtaFile);
       return api.patch('/worker/profile', body);
@@ -84,13 +87,22 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
       toast('Profile saved');
     },
     onError: (e) => {
-      toast(errorText(e), 'error');
+      const placed = applyServerErrors(e, setError, [
+        'categoryIds',
+        'cnicNumber',
+        'skills',
+        'experienceYears',
+        'hourlyRate',
+        'serviceArea',
+        'bio',
+      ]);
+      if (!placed) toast(errorText(e), 'error');
     },
   });
 
   const toggle = (id: string) => {
-    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < 8 ? [...p, id] : p));
-    setCategoryError('');
+    const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+    setValue('categoryIds', next, { shouldValidate: formState.isSubmitted });
   };
 
   return (
@@ -99,10 +111,6 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
       noValidate
       onSubmit={(e) => {
         void handleSubmit((v) => {
-          if (picked.length === 0) {
-            setCategoryError('Choose at least one category');
-            return;
-          }
           if (!profile.hasCnicDocument && !cnicFile) {
             toast('Upload your CNIC document', 'error');
             return;
@@ -133,9 +141,9 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
             ))}
           </div>
         )}
-        {categoryError ? (
+        {formState.errors.categoryIds ? (
           <p role="alert" className="mt-2 text-[13px] text-red-600">
-            {categoryError}
+            {formState.errors.categoryIds.message}
           </p>
         ) : null}
       </Panel>
@@ -150,7 +158,7 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
             required
             className="sm:col-span-2"
           >
-            <Input id="wp-skills" {...register('skills', { required: 'Add at least one skill' })} />
+            <Input id="wp-skills" {...register('skills')} />
           </Field>
           <Field
             id="wp-exp"
@@ -163,12 +171,7 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
               type="number"
               min={0}
               max={60}
-              {...register('experienceYears', {
-                valueAsNumber: true,
-                required: 'Required',
-                min: { value: 0, message: 'Invalid' },
-                max: { value: 60, message: 'Invalid' },
-              })}
+              {...register('experienceYears', { valueAsNumber: true })}
             />
           </Field>
           <Field
@@ -177,14 +180,7 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
             hint="Optional"
             error={formState.errors.hourlyRate?.message}
           >
-            <Input
-              id="wp-rate"
-              type="number"
-              min={0}
-              {...register('hourlyRate', {
-                validate: (v) => v === '' || Number(v) >= 0 || 'Invalid amount',
-              })}
-            />
+            <Input id="wp-rate" type="number" min={0} {...register('hourlyRate')} />
           </Field>
           <Field
             id="wp-area"
@@ -196,10 +192,7 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
             <Input
               id="wp-area"
               placeholder="e.g. Gulberg, DHA, Johar Town"
-              {...register('serviceArea', {
-                required: 'Enter your service area',
-                minLength: { value: 2, message: 'Too short' },
-              })}
+              {...register('serviceArea')}
             />
           </Field>
           <Field
@@ -222,14 +215,7 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
             error={formState.errors.cnicNumber?.message}
             required
           >
-            <Input
-              id="wp-cnic"
-              placeholder="35202-1234567-1"
-              {...register('cnicNumber', {
-                required: 'Enter your CNIC',
-                pattern: { value: CNIC, message: 'Format: 12345-1234567-1' },
-              })}
-            />
+            <Input id="wp-cnic" placeholder="35202-1234567-1" {...register('cnicNumber')} />
           </Field>
           <Field
             id="wp-cnic-file"
@@ -237,16 +223,17 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
             hint={
               profile.hasCnicDocument
                 ? 'Uploaded. Choose a file to replace it.'
-                : 'JPG, PNG, WebP or PDF, max 5 MB'
+                : 'JPG, PNG or PDF, max 5 MB'
             }
+            error={fileErrors.cnic || undefined}
             required={!profile.hasCnicDocument}
           >
             <Input
               id="wp-cnic-file"
               type="file"
-              accept={TYPES.join(',')}
+              accept={UPLOAD_CONTENT_TYPES.join(',')}
               onChange={(e) => {
-                setCnicFile(e.target.files?.[0] ?? null);
+                pickFile('cnic', e.target.files?.[0] ?? null);
               }}
             />
           </Field>
@@ -258,14 +245,15 @@ function ProfileForm({ profile, categories }: { profile: WorkerProfile; categori
                 ? 'Uploaded. Choose a file to replace it.'
                 : 'Optional, earns a TEVTA badge once verified'
             }
+            error={fileErrors.tevta || undefined}
             className="sm:col-span-2"
           >
             <Input
               id="wp-tevta-file"
               type="file"
-              accept={TYPES.join(',')}
+              accept={UPLOAD_CONTENT_TYPES.join(',')}
               onChange={(e) => {
-                setTevtaFile(e.target.files?.[0] ?? null);
+                pickFile('tevta', e.target.files?.[0] ?? null);
               }}
             />
           </Field>

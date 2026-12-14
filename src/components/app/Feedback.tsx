@@ -20,7 +20,7 @@ interface Toast {
 
 const ICONS = { success: CircleCheck, error: CircleAlert, info: Info } as const;
 const TONES: Record<ToastTone, string> = {
-  success: 'text-emerald-600',
+  success: 'text-brand-600',
   error: 'text-rose-600',
   info: 'text-sky-600',
 };

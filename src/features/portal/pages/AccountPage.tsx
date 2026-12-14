@@ -1,5 +1,7 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Select } from '@/components/ui/Field';
@@ -8,26 +10,23 @@ import { errorText } from '@/components/app/hooks';
 import { PageHeader, Panel, Pill } from '@/components/app/ui';
 import { useAuth } from '@/features/auth/authContext';
 import { PhotoCard } from '@/features/auth/PhotoCard';
+import { passwordFormSchema, profileFormSchema } from '@/features/forms/schemas';
 import { api } from '@/lib/api';
+import { applyServerErrors } from '@/lib/forms';
+import { changeEmailSchema } from '@/shared/schemas/auth';
 import { siteConfig } from '@/config/site';
 
-interface ProfileForm {
-  fullName: string;
-  phone: string;
-  city: string;
-}
-interface PasswordForm {
-  currentPassword: string;
-  newPassword: string;
-  confirm: string;
-}
-
-const PK_PHONE = /^(\+92|0)3\d{9}$/;
+type PasswordForm = z.input<typeof passwordFormSchema>;
 
 function ProfileCard() {
   const { user, refreshUser } = useAuth();
   const { toast } = useFeedback();
-  const { register, handleSubmit, formState } = useForm<ProfileForm>({
+  const { register, handleSubmit, setError, formState } = useForm<
+    z.input<typeof profileFormSchema>,
+    unknown,
+    z.output<typeof profileFormSchema>
+  >({
+    resolver: zodResolver(profileFormSchema),
     defaultValues: {
       fullName: user?.fullName ?? '',
       phone: user?.phone ?? '',
@@ -35,18 +34,14 @@ function ProfileCard() {
     },
   });
   const save = useMutation({
-    mutationFn: (v: ProfileForm) =>
-      api.patch('/auth/me', {
-        fullName: v.fullName.trim(),
-        phone: v.phone.trim() || null,
-        city: v.city || null,
-      }),
+    mutationFn: (v: z.output<typeof profileFormSchema>) => api.patch('/auth/me', v),
     onSuccess: async () => {
       await refreshUser();
       toast('Profile updated');
     },
     onError: (e) => {
-      toast(errorText(e), 'error');
+      if (!applyServerErrors(e, setError, ['fullName', 'phone', 'city']))
+        toast(errorText(e), 'error');
     },
   });
   return (
@@ -61,13 +56,7 @@ function ProfileCard() {
         noValidate
       >
         <Field id="acc-name" label="Full name" error={formState.errors.fullName?.message} required>
-          <Input
-            id="acc-name"
-            {...register('fullName', {
-              required: 'Enter your name',
-              minLength: { value: 2, message: 'Too short' },
-            })}
-          />
+          <Input id="acc-name" {...register('fullName')} />
         </Field>
         <Field
           id="acc-email"
@@ -82,18 +71,9 @@ function ProfileCard() {
           error={formState.errors.phone?.message}
           hint="e.g. 03001234567"
         >
-          <Input
-            id="acc-phone"
-            inputMode="tel"
-            {...register('phone', {
-              validate: (v) =>
-                v.trim() === '' ||
-                PK_PHONE.test(v.trim()) ||
-                'Enter a valid Pakistani mobile number',
-            })}
-          />
+          <Input id="acc-phone" inputMode="tel" {...register('phone')} />
         </Field>
-        <Field id="acc-city" label="City">
+        <Field id="acc-city" label="City" error={formState.errors.city?.message}>
           <Select id="acc-city" {...register('city')}>
             <option value="">Select city</option>
             {siteConfig.cities.map((c) => (
@@ -116,23 +96,25 @@ function ProfileCard() {
 function EmailCard() {
   const { user, login } = useAuth();
   const { toast } = useFeedback();
-  const { register, handleSubmit, reset, formState } = useForm<{
-    newEmail: string;
-    currentPassword: string;
-  }>();
+  const { register, handleSubmit, reset, setError, formState } = useForm<
+    z.input<typeof changeEmailSchema>,
+    unknown,
+    z.output<typeof changeEmailSchema>
+  >({
+    resolver: zodResolver(changeEmailSchema),
+    defaultValues: { newEmail: '', currentPassword: '' },
+  });
   const change = useMutation({
-    mutationFn: (v: { newEmail: string; currentPassword: string }) =>
-      api.patch('/auth/email', {
-        newEmail: v.newEmail.trim().toLowerCase(),
-        currentPassword: v.currentPassword,
-      }),
+    mutationFn: (v: z.output<typeof changeEmailSchema>) => api.patch('/auth/email', v),
     onSuccess: async (_d, v) => {
       reset();
-      await login(v.newEmail.trim().toLowerCase(), v.currentPassword);
+      await login(v.newEmail, v.currentPassword);
       toast('Email changed. Use it the next time you sign in.');
     },
     onError: (e) => {
-      toast(errorText(e), 'error');
+      if (!applyServerErrors(e, setError, ['newEmail', 'currentPassword'])) {
+        toast(errorText(e), 'error');
+      }
     },
   });
   return (
@@ -147,15 +129,7 @@ function EmailCard() {
         }}
       >
         <Field id="em-new" label="New email" error={formState.errors.newEmail?.message} required>
-          <Input
-            id="em-new"
-            type="email"
-            autoComplete="email"
-            {...register('newEmail', {
-              required: 'Required',
-              pattern: { value: /^[^@ ]+@[^@ ]+[.][^@ ]+$/, message: 'Enter a valid email' },
-            })}
-          />
+          <Input id="em-new" type="email" autoComplete="email" {...register('newEmail')} />
         </Field>
         <Field
           id="em-pass"
@@ -168,7 +142,7 @@ function EmailCard() {
             id="em-pass"
             type="password"
             autoComplete="current-password"
-            {...register('currentPassword', { required: 'Required' })}
+            {...register('currentPassword')}
           />
         </Field>
         <div>
@@ -184,7 +158,10 @@ function EmailCard() {
 function PasswordCard() {
   const { user, login } = useAuth();
   const { toast } = useFeedback();
-  const { register, handleSubmit, reset, getValues, formState } = useForm<PasswordForm>();
+  const { register, handleSubmit, reset, setError, formState } = useForm<PasswordForm>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: { currentPassword: '', newPassword: '', confirm: '' },
+  });
   const change = useMutation({
     mutationFn: (v: PasswordForm) =>
       api.patch('/auth/password', {
@@ -197,13 +174,15 @@ function PasswordCard() {
       toast('Password changed');
     },
     onError: (e) => {
-      toast(errorText(e), 'error');
+      if (!applyServerErrors(e, setError, ['currentPassword', 'newPassword'])) {
+        toast(errorText(e), 'error');
+      }
     },
   });
   return (
     <Panel
       title="Password"
-      subtitle="Use at least 8 characters with upper, lower case and a number"
+      subtitle="At least 8 characters with upper and lower case, a number and a symbol"
     >
       <form
         className="grid max-w-md gap-4"
@@ -224,7 +203,7 @@ function PasswordCard() {
             id="pw-cur"
             type="password"
             autoComplete="current-password"
-            {...register('currentPassword', { required: 'Required' })}
+            {...register('currentPassword')}
           />
         </Field>
         <Field
@@ -237,16 +216,7 @@ function PasswordCard() {
             id="pw-new"
             type="password"
             autoComplete="new-password"
-            {...register('newPassword', {
-              required: 'Required',
-              validate: (v) =>
-                (v.length >= 8 &&
-                  v.length <= 72 &&
-                  /[a-z]/.test(v) &&
-                  /[A-Z]/.test(v) &&
-                  /\d/.test(v)) ||
-                '8+ chars with upper, lower case and a number',
-            })}
+            {...register('newPassword')}
           />
         </Field>
         <Field
@@ -259,9 +229,7 @@ function PasswordCard() {
             id="pw-conf"
             type="password"
             autoComplete="new-password"
-            {...register('confirm', {
-              validate: (v) => v === getValues('newPassword') || 'Passwords do not match',
-            })}
+            {...register('confirm')}
           />
         </Field>
         <div>

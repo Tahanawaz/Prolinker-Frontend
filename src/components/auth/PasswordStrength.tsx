@@ -20,10 +20,11 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
     { key: 'lower', label: copy.rules.lower, ok: /[a-z]/.test(password) },
     { key: 'upper', label: copy.rules.upper, ok: /[A-Z]/.test(password) },
     { key: 'number', label: copy.rules.number, ok: /\d/.test(password) },
+    { key: 'special', label: copy.rules.special, ok: /[^A-Za-z0-9]/.test(password) },
   ];
   const passed = rules.filter((rule) => rule.ok).length;
-  // Weak: 0–1 rules · Fair: 2–3 rules · Good: all rules · Strong: all rules and 12+ characters.
-  const level = passed <= 1 ? 0 : passed < 4 ? 1 : password.length >= 12 ? 3 : 2;
+  // Weak: 0–1 rules · Fair: 2–4 rules · Good: all rules · Strong: all rules and 12+ characters.
+  const level = passed <= 1 ? 0 : passed < rules.length ? 1 : password.length >= 12 ? 3 : 2;
 
   if (!password) return null;
 

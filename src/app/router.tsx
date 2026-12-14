@@ -56,6 +56,34 @@ export const router = createBrowserRouter([
               })),
           },
           {
+            path: 'disputes',
+            lazy: () =>
+              import('@/features/admin/pages/AdminDisputesPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'payments',
+            lazy: () =>
+              import('@/features/admin/pages/AdminPaymentsPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'bonuses',
+            lazy: () =>
+              import('@/features/admin/pages/AdminBonusesPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'emergency-fund',
+            lazy: () =>
+              import('@/features/admin/pages/AdminFundPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
             path: 'security',
             lazy: () =>
               import('@/features/admin/pages/AdminSecurityPage').then((m) => ({
@@ -99,6 +127,20 @@ export const router = createBrowserRouter([
             path: 'find',
             lazy: () =>
               import('@/features/portal/pages/FindWorkersPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'find/:id',
+            lazy: () =>
+              import('@/features/portal/pages/WorkerDetailPage').then((m) => ({
+                Component: m.default,
+              })),
+          },
+          {
+            path: 'earnings',
+            lazy: () =>
+              import('@/features/portal/pages/EarningsPage').then((m) => ({
                 Component: m.default,
               })),
           },
@@ -174,6 +216,10 @@ export const router = createBrowserRouter([
             path: 'forgot-password',
             lazy: () =>
               import('@/pages/ForgotPasswordPage').then((m) => ({ Component: m.default })),
+          },
+          {
+            path: 'reset-password',
+            lazy: () => import('@/pages/ResetPasswordPage').then((m) => ({ Component: m.default })),
           },
           {
             path: '*',

@@ -1,9 +1,8 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Mail, MailCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { AuthShell } from '@/components/auth/AuthShell';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -13,6 +12,8 @@ import { useContent } from '@/content';
 import { authErrorMessage } from '@/features/auth/authErrors';
 import { GuestOnly } from '@/features/auth/RouteGuards';
 import { api } from '@/lib/api';
+import { translatedResolver } from '@/lib/forms';
+import { forgotPasswordSchema, type ForgotPasswordInput } from '@/shared/schemas/auth';
 
 function ForgotPasswordForm() {
   const { auth } = useContent();
@@ -20,19 +21,21 @@ function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const schema = useMemo(
-    () => z.object({ email: z.string().trim().toLowerCase().pipe(z.email(auth.errors.email)) }),
+  const resolver = useMemo(
+    () => translatedResolver(forgotPasswordSchema, { email: auth.errors.email }),
     [auth.errors.email],
   );
-  type ForgotForm = z.infer<typeof schema>;
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ForgotForm>({ resolver: zodResolver(schema), defaultValues: { email: '' } });
+  } = useForm<z.input<typeof forgotPasswordSchema>, unknown, ForgotPasswordInput>({
+    resolver,
+    defaultValues: { email: '' },
+  });
 
-  const onSubmit = async (values: ForgotForm) => {
+  const onSubmit = async (values: ForgotPasswordInput) => {
     setFormError(null);
     try {
       await api.post('/auth/forgot-password', values);

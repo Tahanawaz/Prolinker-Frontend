@@ -1,1 +1,4 @@
 package-lock.json
+
+# Copied from the backend; formatting must stay identical.
+src/shared

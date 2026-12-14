@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "format": "prettier --write .",
+    "sync:shared": "node scripts/sync-shared.mjs",
     "check": "prettier --check . && eslint . && tsc -p tsconfig.json && vitest run"
   },
   "dependencies": {

@@ -1,19 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { BadgeCheck, MapPin, Search, Star, UserSearch } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/ui/Button';
-import { Field, Input, Textarea } from '@/components/ui/Field';
-import { useFeedback } from '@/components/app/feedbackContext';
 import { errorText, useDebounced } from '@/components/app/hooks';
 import {
   Avatar,
   EmptyState,
   FilterSelect,
-  Modal,
   Pagination,
   Panel,
   PageHeader,
@@ -21,125 +17,18 @@ import {
   Skeleton,
   Toolbar,
 } from '@/components/app/ui';
+import { BookModal } from '@/features/portal/BookModal';
 import { api } from '@/lib/api';
 import { formatPKR } from '@/lib/format';
 import type { Category, Paginated, PublicWorker } from '@/types/api';
-
-const inFuture = (v: string) => new Date(v).getTime() > Date.now() || 'Choose a time in the future';
-
-interface BookForm {
-  categoryId: string;
-  description: string;
-  address: string;
-  when: string;
-}
-
-function BookModal({
-  worker,
-  categories,
-  onClose,
-}: {
-  worker: PublicWorker;
-  categories: Category[];
-  onClose: () => void;
-}) {
-  const { toast } = useFeedback();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const options = categories.filter((c) => worker.categoryIds.includes(c.id));
-  const { register, handleSubmit, formState } = useForm<BookForm>({
-    defaultValues: { categoryId: options[0]?.id ?? '' },
-  });
-  const book = useMutation({
-    mutationFn: (v: BookForm) =>
-      api.post('/bookings', {
-        workerId: worker.id,
-        categoryId: v.categoryId,
-        description: v.description.trim(),
-        address: v.address.trim(),
-        scheduledAt: new Date(v.when).toISOString(),
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['bookings'] });
-      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      toast('Booking request sent');
-      onClose();
-      void navigate('/dashboard/bookings');
-    },
-    onError: (e) => {
-      toast(errorText(e), 'error');
-    },
-  });
-  return (
-    <Modal title={`Book ${worker.fullName}`} onClose={onClose}>
-      <form
-        className="grid gap-4"
-        onSubmit={(e) => {
-          void handleSubmit((v) => {
-            book.mutate(v);
-          })(e);
-        }}
-        noValidate
-      >
-        <Field id="bk-cat" label="Service" error={formState.errors.categoryId?.message} required>
-          <FilterSelect id="bk-cat" {...register('categoryId', { required: 'Choose a service' })}>
-            {options.length === 0 ? <option value="">No services listed</option> : null}
-            {options.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </FilterSelect>
-        </Field>
-        <Field
-          id="bk-desc"
-          label="What do you need done?"
-          error={formState.errors.description?.message}
-          required
-        >
-          <Textarea
-            id="bk-desc"
-            rows={3}
-            {...register('description', {
-              required: 'Describe the job',
-              minLength: { value: 10, message: 'At least 10 characters' },
-            })}
-          />
-        </Field>
-        <Field id="bk-addr" label="Address" error={formState.errors.address?.message} required>
-          <Input
-            id="bk-addr"
-            {...register('address', {
-              required: 'Enter the address',
-              minLength: { value: 5, message: 'Too short' },
-            })}
-          />
-        </Field>
-        <Field id="bk-when" label="When" error={formState.errors.when?.message} required>
-          <Input
-            id="bk-when"
-            type="datetime-local"
-            {...register('when', { required: 'Choose a time', validate: inFuture })}
-          />
-        </Field>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" size="sm" disabled={book.isPending || options.length === 0}>
-            {book.isPending ? 'Sending…' : 'Send request'}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
 
 export default function FindWorkersPage() {
   const [q, setQ] = useState('');
   const [params] = useSearchParams();
   const [categoryId, setCategoryId] = useState(params.get('category') ?? '');
   const [city, setCity] = useState('');
+  const [minRating, setMinRating] = useState('');
+  const [maxRate, setMaxRate] = useState('');
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<PublicWorker | null>(null);
   const dq = useDebounced(q, 300);
@@ -150,7 +39,7 @@ export default function FindWorkersPage() {
     staleTime: 300_000,
   });
   const workers = useQuery({
-    queryKey: ['workers', dq, categoryId, city, page],
+    queryKey: ['workers', dq, categoryId, city, minRating, maxRate, page],
     queryFn: () =>
       api.get<Paginated<PublicWorker>>('/workers', {
         params: {
@@ -159,6 +48,8 @@ export default function FindWorkersPage() {
           ...(dq ? { q: dq } : {}),
           ...(categoryId ? { categoryId } : {}),
           ...(city ? { city } : {}),
+          ...(minRating ? { minRating } : {}),
+          ...(maxRate ? { maxRate } : {}),
         },
       }),
     placeholderData: (prev) => prev,
@@ -211,6 +102,35 @@ export default function FindWorkersPage() {
             </option>
           ))}
         </FilterSelect>
+        <FilterSelect
+          className="!w-36"
+          value={minRating}
+          onChange={(e) => {
+            setMinRating(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Minimum rating"
+        >
+          <option value="">Any rating</option>
+          <option value="4">4★ and up</option>
+          <option value="3">3★ and up</option>
+        </FilterSelect>
+        <FilterSelect
+          className="!w-40"
+          value={maxRate}
+          onChange={(e) => {
+            setMaxRate(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Maximum hourly rate"
+        >
+          <option value="">Any price</option>
+          {[500, 1000, 2000, 5000].map((rate) => (
+            <option key={rate} value={rate}>
+              Up to {formatPKR(rate)}/hr
+            </option>
+          ))}
+        </FilterSelect>
       </Toolbar>
       {workers.isPending ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -242,7 +162,9 @@ export default function FindWorkersPage() {
                   <Avatar name={w.fullName} src={w.avatarUrl} />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1 truncate text-sm font-semibold text-ink">
-                      {w.fullName}
+                      <Link to={`/dashboard/find/${w.id}`} className="truncate hover:underline">
+                        {w.fullName}
+                      </Link>
                       {w.tevtaCertified ? (
                         <BadgeCheck
                           className="h-4 w-4 shrink-0 text-brand-600"

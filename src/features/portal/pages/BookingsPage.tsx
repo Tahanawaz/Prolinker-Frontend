@@ -1,14 +1,19 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarCheck } from 'lucide-react';
 import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import type { z } from 'zod';
 
 import { Button } from '@/components/ui/Button';
+import { Field, Input } from '@/components/ui/Field';
 import { useFeedback } from '@/components/app/feedbackContext';
 import { errorText } from '@/components/app/hooks';
 import {
   Avatar,
   EmptyState,
   FilterSelect,
+  Modal,
   PageHeader,
   Pagination,
   Panel,
@@ -17,7 +22,11 @@ import {
 } from '@/components/app/ui';
 import { useAuth } from '@/features/auth/authContext';
 import { BookingStatusPill } from '@/components/app/BookingStatusPill';
+import { completeJobFormSchema } from '@/features/forms/schemas';
+import { CustomerActions } from '@/features/portal/CustomerActions';
+import { PriceBreakdown } from '@/features/portal/PriceBreakdown';
 import { api } from '@/lib/api';
+import { applyServerErrors } from '@/lib/forms';
 import { formatPKR } from '@/lib/format';
 import { BOOKING_STATUSES, type Booking, type Paginated } from '@/types/api';
 
@@ -29,6 +38,7 @@ export default function BookingsPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [finishing, setFinishing] = useState<Booking | null>(null);
   const isWorker = user?.role === 'worker';
 
   const list = useQuery({
@@ -62,17 +72,6 @@ export default function BookingsPage() {
 
   const run = (id: string, action: Action, body?: Record<string, unknown>) => {
     act.mutate(body ? { id, action, body } : { id, action });
-  };
-
-  const complete = (b: Booking) => {
-    const input = window.prompt('Final amount charged (PKR)', String(b.quotedAmount ?? ''));
-    const amount = Number(input);
-    if (input === null) return;
-    if (!Number.isFinite(amount) || amount <= 0) {
-      toast('Enter a valid amount', 'error');
-      return;
-    }
-    run(b.id, 'complete', { finalAmount: amount });
   };
 
   const ask = async (b: Booking, action: 'reject' | 'cancel') => {
@@ -130,7 +129,7 @@ export default function BookingsPage() {
             size="sm"
             disabled={busy}
             onClick={() => {
-              complete(b);
+              setFinishing(b);
             }}
           >
             Mark complete
@@ -138,6 +137,7 @@ export default function BookingsPage() {
         );
       return null;
     }
+    if (b.status === 'completed') return <CustomerActions booking={b} />;
     if (b.status === 'pending' || b.status === 'accepted')
       return (
         <Button
@@ -218,6 +218,22 @@ export default function BookingsPage() {
                     <BookingStatusPill status={b.status} />
                   </div>
                   <p className="mt-2 text-[13px] text-ink-soft">{b.description}</p>
+                  {b.payment ? (
+                    <div className="mt-2 max-w-sm">
+                      {isWorker ? (
+                        <p className="text-xs text-ink-muted">
+                          You received {formatPKR(b.payment.workerAmount)} after{' '}
+                          {formatPKR(b.payment.commission)} commission.
+                        </p>
+                      ) : (
+                        <PriceBreakdown
+                          amount={b.payment.amount}
+                          commission={b.payment.commission}
+                          rate={0}
+                        />
+                      )}
+                    </div>
+                  ) : null}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-ink-muted">
                       {b.finalAmount
@@ -229,7 +245,7 @@ export default function BookingsPage() {
                         ? ` · ${other.phone}`
                         : ''}
                     </span>
-                    <div className="flex gap-2">{actions(b)}</div>
+                    <div className="flex flex-wrap gap-2">{actions(b)}</div>
                   </div>
                 </li>
               );
@@ -243,6 +259,71 @@ export default function BookingsPage() {
           />
         </>
       )}
+      {finishing ? (
+        <CompleteJobModal
+          booking={finishing}
+          onClose={() => {
+            setFinishing(null);
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+function CompleteJobModal({ booking, onClose }: { booking: Booking; onClose: () => void }) {
+  const { toast } = useFeedback();
+  const queryClient = useQueryClient();
+  const { register, handleSubmit, setError, formState } = useForm<
+    z.input<typeof completeJobFormSchema>,
+    unknown,
+    z.output<typeof completeJobFormSchema>
+  >({
+    resolver: zodResolver(completeJobFormSchema),
+    defaultValues: { finalAmount: booking.quotedAmount?.toString() ?? '' },
+  });
+  const finish = useMutation({
+    mutationFn: (body: z.output<typeof completeJobFormSchema>) =>
+      api.post(`/bookings/${booking.id}/complete`, body),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast('Job marked complete');
+      onClose();
+    },
+    onError: (e) => {
+      if (!applyServerErrors(e, setError, ['finalAmount'])) toast(errorText(e), 'error');
+    },
+  });
+  return (
+    <Modal title="Complete job" onClose={onClose}>
+      <form
+        className="grid gap-4"
+        noValidate
+        onSubmit={(e) => {
+          void handleSubmit((v) => {
+            finish.mutate(v);
+          })(e);
+        }}
+      >
+        <Field
+          id="done-amount"
+          label="Final amount charged (PKR)"
+          hint="The customer confirms this amount before it is recorded."
+          error={formState.errors.finalAmount?.message}
+          required
+        >
+          <Input id="done-amount" inputMode="decimal" {...register('finalAmount')} />
+        </Field>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" size="sm" disabled={finish.isPending}>
+            {finish.isPending ? 'Saving…' : 'Mark complete'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

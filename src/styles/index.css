@@ -120,3 +120,85 @@
     text-wrap: pretty;
   }
 }
+
+/* ---- Small screens ------------------------------------------------------ */
+
+/* Grid and flex cards may shrink below their content, so nothing scrolls sideways. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+/* Touch targets of at least 44px on phones and tablets. */
+@media (max-width: 1023px) {
+  button,
+  select,
+  input:not([type='checkbox'], [type='radio'], [type='file'], .sr-only) {
+    min-height: 44px;
+  }
+  button {
+    min-width: 44px;
+  }
+  footer a,
+  header a {
+    display: inline-flex;
+    min-height: 44px;
+    min-width: 44px;
+    align-items: center;
+  }
+}
+
+/* Data tables become stacked cards when their container is narrow. */
+.data-table-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 860px) {
+  .data-table thead {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .data-table,
+  .data-table tbody,
+  .data-table tr {
+    display: block;
+    width: 100%;
+  }
+  .data-table tr {
+    padding: 0.75rem 1rem;
+  }
+  .data-table td {
+    display: flex;
+    max-width: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    white-space: normal;
+    padding: 0.25rem 0 !important;
+    text-align: end;
+  }
+  .data-table td::before {
+    content: attr(data-label);
+    flex: none;
+    text-align: start;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+  .data-table td > div {
+    min-width: 0;
+  }
+  .data-table td:first-child {
+    justify-content: flex-start;
+    text-align: start;
+  }
+  .data-table td:first-child::before {
+    content: none;
+  }
+}

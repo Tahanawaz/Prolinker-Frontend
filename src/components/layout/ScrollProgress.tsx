@@ -34,7 +34,7 @@ export function ScrollProgress() {
     <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
       <div
         ref={barRef}
-        className="h-full origin-left scale-x-0 bg-gradient-to-r from-brand-500 via-emerald-400 to-accent-400 rtl:origin-right"
+        className="h-full origin-left scale-x-0 bg-gradient-to-r from-brand-500 via-brand-400 to-accent-400 rtl:origin-right"
       />
     </div>
   );

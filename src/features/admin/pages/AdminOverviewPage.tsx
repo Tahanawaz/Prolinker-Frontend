@@ -89,7 +89,7 @@ function AttentionStrip({ s }: { s: AdminStats }) {
     });
   if (items.length === 0)
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+      <div className="flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
         <BadgeCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span>
           <strong className="font-semibold">All clear.</strong> Nothing needs your attention right

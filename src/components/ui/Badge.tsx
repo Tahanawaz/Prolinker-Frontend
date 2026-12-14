@@ -9,7 +9,7 @@ const tones: Record<Tone, string> = {
   accent: 'bg-accent-50 text-accent-700 ring-accent-200',
   neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
   dark: 'bg-white/10 text-brand-100 ring-white/15 backdrop-blur',
-  success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  success: 'bg-brand-50 text-brand-700 ring-brand-200',
 };
 
 interface BadgeProps {

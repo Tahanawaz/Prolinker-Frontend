@@ -1,5 +1,7 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import type { z } from 'zod';
 
 import { useFeedback } from '@/components/app/feedbackContext';
 
@@ -10,6 +12,7 @@ import { errorText, fmtDate } from '@/components/app/hooks';
 import type { PlatformSettings } from '@/features/admin/types';
 import { PageHeader, Panel, Skeleton } from '@/components/app/ui';
 import { useAuth } from '@/features/auth/authContext';
+import { settingsFormSchema } from '@/features/forms/schemas';
 import { api } from '@/lib/api';
 import { formatPKR } from '@/lib/format';
 
@@ -42,31 +45,47 @@ export default function AdminSettingsPage() {
 function SettingsForm({ settings }: { settings: PlatformSettings }) {
   const isSuper = useAuth().user?.role === 'super_admin';
   const queryClient = useQueryClient();
-  const [commission, setCommission] = useState(pct(settings.commissionRate));
-  const [fund, setFund] = useState(pct(settings.emergencyFundRate));
+  const { register, handleSubmit, control, formState } = useForm<
+    z.input<typeof settingsFormSchema>,
+    unknown,
+    z.output<typeof settingsFormSchema>
+  >({
+    resolver: zodResolver(settingsFormSchema),
+    defaultValues: {
+      commission: pct(settings.commissionRate),
+      fund: pct(settings.emergencyFundRate),
+    },
+  });
+  const [commission, fund] = useWatch({ control, name: ['commission', 'fund'] });
   const { toast } = useFeedback();
   const save = useMutation({
-    mutationFn: () =>
+    // Percentages are sent as fractions with at most 4 decimals.
+    mutationFn: (v: z.output<typeof settingsFormSchema>) =>
       api.patch('/admin/settings', {
-        commissionRate: Number(commission) / 100,
-        emergencyFundRate: Number(fund) / 100,
+        commissionRate: Math.round(v.commission * 100) / 10_000,
+        emergencyFundRate: Math.round(v.fund * 100) / 10_000,
       }),
     onSuccess: () => {
       toast('Settings saved');
       void queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
     },
   });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    save.mutate();
-  };
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form
+      noValidate
+      onSubmit={(e) => {
+        void handleSubmit((v) => {
+          save.mutate(v);
+        })(e);
+      }}
+      className="space-y-5"
+    >
       {save.isError ? <FormAlert>{errorText(save.error)}</FormAlert> : null}
       <Field
         id="set-comm"
         label="Platform commission (%)"
         hint="Share of each paid booking kept by ProLinker (0–50%)."
+        error={formState.errors.commission?.message}
       >
         <Input
           id="set-comm"
@@ -75,17 +94,15 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           min={0}
           max={50}
           dir="ltr"
-          value={commission}
-          disabled={!isSuper}
-          onChange={(e) => {
-            setCommission(e.target.value);
-          }}
+          readOnly={!isSuper}
+          {...register('commission')}
         />
       </Field>
       <Field
         id="set-fund"
         label="Emergency fund share (% of commission)"
         hint="Portion of the commission set aside for the emergency fund (0–100%)."
+        error={formState.errors.fund?.message}
       >
         <Input
           id="set-fund"
@@ -94,11 +111,8 @@ function SettingsForm({ settings }: { settings: PlatformSettings }) {
           min={0}
           max={100}
           dir="ltr"
-          value={fund}
-          disabled={!isSuper}
-          onChange={(e) => {
-            setFund(e.target.value);
-          }}
+          readOnly={!isSuper}
+          {...register('fund')}
         />
       </Field>
       <RatePreview commission={Number(commission) / 100} fund={Number(fund) / 100} />

@@ -8,6 +8,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import {
+  Children,
+  cloneElement,
+  isValidElement,
   useEffect,
   type InputHTMLAttributes,
   type ReactNode,
@@ -63,7 +66,7 @@ export function HeroBanner({
     <div className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-800 to-brand-600 p-6 text-white shadow-[0_20px_40px_-20px_rgba(6,78,59,0.55)] sm:p-8">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -end-16 -top-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl"
+        className="pointer-events-none absolute -end-16 -top-24 h-72 w-72 rounded-full bg-brand-300/20 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -71,13 +74,11 @@ export function HeroBanner({
       />
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-200">
-            {today}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-200">{today}</p>
           <h1 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">
             {title}
           </h1>
-          <p className="mt-1 text-sm text-emerald-50/85">{subtitle}</p>
+          <p className="mt-1 text-sm text-brand-50/85">{subtitle}</p>
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
@@ -199,7 +200,7 @@ export function Kpi({
             title="Second half of the selected range vs the first half"
             className={cn(
               'inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
-              trend >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
+              trend >= 0 ? 'bg-brand-50 text-brand-700' : 'bg-rose-50 text-rose-700',
             )}
           >
             {trend >= 0 ? (
@@ -239,7 +240,7 @@ export function Pill({
   children: ReactNode;
 }) {
   const dot = {
-    green: 'bg-emerald-500',
+    green: 'bg-brand-500',
     amber: 'bg-amber-500',
     red: 'bg-rose-500',
     slate: 'bg-slate-400',
@@ -247,7 +248,7 @@ export function Pill({
     violet: 'bg-violet-500',
   };
   const text = {
-    green: 'text-emerald-700 bg-emerald-50',
+    green: 'text-brand-700 bg-brand-50',
     amber: 'text-amber-700 bg-amber-50',
     red: 'text-rose-700 bg-rose-50',
     slate: 'text-slate-600 bg-slate-100',
@@ -270,7 +271,7 @@ export function Pill({
 const AVATAR_TONES = [
   'bg-sky-100 text-sky-700',
   'bg-violet-100 text-violet-700',
-  'bg-emerald-100 text-emerald-700',
+  'bg-brand-100 text-brand-700',
   'bg-amber-100 text-amber-700',
   'bg-rose-100 text-rose-700',
 ];
@@ -320,11 +321,24 @@ export function Avatar({
   );
 }
 
-/** Compact table inside a panel: sticky header, scrolls sideways on small screens. */
+/** Give every cell its column name, shown when the table is stacked into cards. */
+function withLabels(head: ReactNode[], rows: ReactNode): ReactNode {
+  return Children.map(rows, (row) => {
+    if (!isValidElement<{ children?: ReactNode }>(row) || row.type !== 'tr') return row;
+    const cells = Children.toArray(row.props.children).map((cell, index) => {
+      const label = head[index];
+      return isValidElement<{ label?: string }>(cell) && typeof label === 'string'
+        ? cloneElement(cell, { label })
+        : cell;
+    });
+    return cloneElement(row, {}, ...cells);
+  });
+}
+
 export function DataTable({ head, children }: { head: ReactNode[]; children: ReactNode }) {
   return (
-    <div className="-mx-4 overflow-x-auto sm:-mx-5">
-      <table className="min-w-full text-start text-[13px]">
+    <div className="data-table-wrap -mx-4 overflow-x-auto sm:-mx-5">
+      <table className="data-table min-w-full text-start text-[13px]">
         <thead>
           <tr className="border-y border-slate-100 bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500">
             {head.map((h, i) => (
@@ -338,19 +352,29 @@ export function DataTable({ head, children }: { head: ReactNode[]; children: Rea
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">{children}</tbody>
+        <tbody className="divide-y divide-slate-100">{withLabels(head, children)}</tbody>
       </table>
     </div>
   );
 }
-export const Td = ({ className, children }: { className?: string; children?: ReactNode }) => (
+export const Td = ({
+  className,
+  children,
+  label,
+}: {
+  className?: string;
+  children?: ReactNode;
+  /** Column name, supplied by DataTable for the stacked card layout. */
+  label?: string;
+}) => (
   <td
+    data-label={label}
     className={cn(
       'px-4 py-2.5 align-middle first:ps-4 last:pe-4 sm:first:ps-5 sm:last:pe-5',
       className,
     )}
   >
-    {children}
+    <div className="contents">{children}</div>
   </td>
 );
 
@@ -474,7 +498,11 @@ export function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-lg bg-slate-100 p-0.5">
+    <div
+      role="tablist"
+      aria-label={label}
+      className="inline-flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-0.5"
+    >
       {items.map((it) => (
         <button
           key={it.id}

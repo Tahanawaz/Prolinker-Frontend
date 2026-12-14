@@ -146,7 +146,7 @@ export function Hero() {
               <Link
                 key={slug}
                 to={`/services#${slug}`}
-                className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-brand-100/90 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:bg-white/10 hover:text-white"
+                className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 text-brand-100/90 transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-300/60 hover:bg-white/10 hover:text-white max-lg:min-h-11"
               >
                 {categories[slug].name}
               </Link>
