@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 
+import { cn } from '@/lib/cn';
+
 /**
  * Thin reading-progress bar along the bottom of the navbar.
  * Updates the DOM directly inside rAF (no React re-render per scroll frame).
  */
-export function ScrollProgress() {
+export function ScrollProgress({ className }: { className?: string }) {
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +33,10 @@ export function ScrollProgress() {
   }, []);
 
   return (
-    <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden">
+    <div
+      aria-hidden="true"
+      className={cn('absolute inset-x-0 bottom-0 h-0.5 overflow-hidden', className)}
+    >
       <div
         ref={barRef}
         className="h-full origin-left scale-x-0 bg-gradient-to-r from-brand-500 via-brand-400 to-accent-400 rtl:origin-right"

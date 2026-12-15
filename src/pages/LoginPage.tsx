@@ -96,7 +96,7 @@ function LoginForm() {
           <div className="mt-2 text-end">
             <Link
               to="/forgot-password"
-              className="text-[13px] font-medium text-brand-700 hover:text-brand-900 hover:underline"
+              className="inline-flex min-h-11 items-center text-[13px] font-medium text-brand-700 hover:text-brand-900 hover:underline"
             >
               {copy.forgot}
             </Link>

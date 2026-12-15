@@ -208,7 +208,7 @@ export default function ContactPage() {
                       <a
                         href={href}
                         dir="ltr"
-                        className="break-words font-semibold hover:text-accent-300"
+                        className="inline-flex min-h-11 items-center break-words font-semibold hover:text-accent-300"
                         {...(href.startsWith('http')
                           ? { target: '_blank', rel: 'noopener noreferrer' }
                           : {})}
