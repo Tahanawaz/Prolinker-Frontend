@@ -383,7 +383,7 @@ export function AppShell({ config }: { config: ShellConfig }) {
       <a href="#app-main" className="skip-link">
         Skip to content
       </a>
-      <div className="flex h-dvh overflow-hidden bg-[#f6f8f7]">
+      <div className="relative flex h-dvh overflow-hidden bg-[#f6f8f7]">
         <aside className="hidden w-64 shrink-0 lg:block">
           <Sidebar config={config} role={role} />
         </aside>

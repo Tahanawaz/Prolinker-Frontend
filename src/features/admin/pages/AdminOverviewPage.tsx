@@ -298,36 +298,39 @@ export default function AdminOverviewPage() {
         >
           {chart}
         </Panel>
-        <Panel
-          title="Worker pipeline"
-          subtitle="Where registered workers stand"
-          action={
-            <Link
-              to="/admin/workers"
-              className="text-xs font-semibold text-brand-700 hover:underline"
-            >
-              Directory
-            </Link>
-          }
-        >
-          {s ? (
-            <HBars
-              title="Workers by verification status"
-              empty="No workers yet"
-              items={[
-                { label: 'Pending review', value: s.workersByVerification.pending ?? 0 },
-                { label: 'Verified', value: approved },
-                { label: 'Rejected', value: s.workersByVerification.rejected ?? 0 },
-                { label: 'TEVTA certified', value: s.tevtaCertifiedWorkers },
-              ]}
-            />
-          ) : (
-            <Skeleton className="h-48 w-full" />
-          )}
-        </Panel>
+        <div className="grid content-start gap-4">
+          <Panel
+            title="Worker pipeline"
+            subtitle="Where registered workers stand"
+            action={
+              <Link
+                to="/admin/workers"
+                className="text-xs font-semibold text-brand-700 hover:underline"
+              >
+                Directory
+              </Link>
+            }
+          >
+            {s ? (
+              <HBars
+                title="Workers by verification status"
+                empty="No workers yet"
+                items={[
+                  { label: 'Pending review', value: s.workersByVerification.pending ?? 0 },
+                  { label: 'Verified', value: approved },
+                  { label: 'Rejected', value: s.workersByVerification.rejected ?? 0 },
+                  { label: 'TEVTA certified', value: s.tevtaCertifiedWorkers },
+                ]}
+              />
+            ) : (
+              <Skeleton className="h-48 w-full" />
+            )}
+          </Panel>
+          <RecentSignups />
+        </div>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
         <Panel
           title="Workers by category"
           subtitle="Service coverage"
@@ -364,7 +367,6 @@ export default function AdminOverviewPage() {
             <Skeleton className="h-48 w-full" />
           )}
         </Panel>
-        <RecentSignups />
       </div>
     </>
   );
