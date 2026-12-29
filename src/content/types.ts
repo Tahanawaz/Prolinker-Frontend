@@ -65,6 +65,8 @@ export interface NavContent {
   signup: string;
   dashboard: string;
   logout: string;
+  confirmLogout: string;
+  cancelLogout: string;
   openMenu: string;
   closeMenu: string;
   switchLanguage: string;
@@ -236,6 +238,7 @@ export interface AuthContent {
     subtitle: string;
     email: string;
     password: string;
+    rememberMe: string;
     forgot: string;
     submit: string;
     submitting: string;

@@ -12,8 +12,9 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 
 import { FeedbackProvider } from '@/components/app/Feedback';
 import { Avatar, Modal } from '@/components/app/ui';
-import { useAuth } from '@/features/auth/authContext';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { useAuth } from '@/features/auth/authContext';
+import { useConfirmSignOut } from '@/features/auth/useConfirmSignOut';
 import { useDismiss } from '@/hooks/useDismiss';
 import { cn } from '@/lib/cn';
 import type { UserRole } from '@/types/api';
@@ -80,8 +81,8 @@ function Logo({ tag }: { tag?: string | undefined }) {
 
 /** Signed-in identity with the two things people look for here: the website and log out. */
 function SidebarUser() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const confirmSignOut = useConfirmSignOut();
   if (!user) return null;
   const action =
     'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors';
@@ -112,9 +113,7 @@ function SidebarUser() {
         type="button"
         title="Log out"
         aria-label="Sign out"
-        onClick={() => {
-          void logout().then(() => navigate('/login', { replace: true }));
-        }}
+        onClick={() => void confirmSignOut()}
         className={cn(action, 'hover:bg-rose-500/15 hover:text-rose-300')}
       >
         <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -339,9 +338,17 @@ export function Popover({
 
 /** App shell: fixed sidebar + top bar, only the content area scrolls. */
 export function AppShell({ config }: { config: ShellConfig }) {
-  const { status, user, logout } = useAuth();
+  return (
+    <FeedbackProvider>
+      <AppShellContent config={config} />
+    </FeedbackProvider>
+  );
+}
+
+function AppShellContent({ config }: { config: ShellConfig }) {
+  const { status, user } = useAuth();
+  const confirmSignOut = useConfirmSignOut();
   const location = useLocation();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -373,13 +380,8 @@ export function AppShell({ config }: { config: ShellConfig }) {
   if (!config.allow(role)) return <Navigate to={config.deniedTo(role)} replace />;
 
   const crumb = config.crumbs[location.pathname.replace(/\/$/, '')] ?? config.rootLabel;
-  const onLogout = async () => {
-    await logout();
-    void navigate('/login', { replace: true });
-  };
-
   return (
-    <FeedbackProvider>
+    <>
       <a href="#app-main" className="skip-link">
         Skip to content
       </a>
@@ -471,7 +473,7 @@ export function AppShell({ config }: { config: ShellConfig }) {
                     type="button"
                     onClick={() => {
                       close();
-                      void onLogout();
+                      void confirmSignOut();
                     }}
                     className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-rose-600 hover:bg-rose-50"
                   >
@@ -500,6 +502,6 @@ export function AppShell({ config }: { config: ShellConfig }) {
           }}
         />
       ) : null}
-    </FeedbackProvider>
+    </>
   );
 }

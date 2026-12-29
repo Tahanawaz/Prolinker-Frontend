@@ -144,7 +144,7 @@ function AdminBell() {
 export default function AdminLayout() {
   const { logout } = useAuth();
   const signOutIdle = useCallback(() => {
-    void logout();
+    logout();
   }, [logout]);
   useIdleLogout(ADMIN_IDLE_MINUTES, signOutIdle);
   const pending = useQuery({

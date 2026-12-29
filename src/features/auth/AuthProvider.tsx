@@ -18,18 +18,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authSession.get() ? 'loading' : 'anonymous',
   );
 
-  // Restore the session on page load.
+  // Validate an existing session and load its current profile.
   useEffect(() => {
     if (!authSession.get()) return;
     let cancelled = false;
     api.get<CurrentUser>('/auth/me').then(
       (me) => {
-        if (cancelled) return;
+        if (cancelled || !authSession.get()) return;
         setUser(me);
         setStatus('authenticated');
       },
       (error: unknown) => {
-        if (cancelled) return;
+        if (cancelled || !authSession.get()) return;
         // Only a rejected token means "signed out"; a network blip keeps the tokens.
         if (error instanceof ApiClientError && (error.status === 401 || error.status === 403)) {
           authSession.clear();
@@ -50,14 +50,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!session) {
           setUser(null);
           setStatus('anonymous');
+          queryClient.clear();
         }
       }),
-    [],
+    [queryClient],
   );
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, rememberMe?: boolean) => {
     const result = await api.post<LoginResult>('/auth/login', { email, password });
-    authSession.set(result.session);
+    authSession.set(result.session, rememberMe);
     setUser(result.user);
     setStatus('authenticated');
     return result.user;
@@ -67,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await api.post<RegisterResult>('/auth/register', input);
     // Email confirmation off (e.g. local dev): the user is signed in straight away.
     if (result.session) {
-      authSession.set(result.session);
+      authSession.set(result.session, false);
       const me = await api.get<CurrentUser>('/auth/me');
       setUser(me);
       setStatus('authenticated');
@@ -77,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifyEmail = useCallback(async (email: string, code: string) => {
     const result = await api.post<LoginResult>('/auth/verify-email', { email, code });
-    authSession.set(result.session);
+    authSession.set(result.session, false);
     setUser(result.user);
     setStatus('authenticated');
     return result.user;
@@ -88,19 +89,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshUser = useCallback(async () => {
-    setUser(await api.get<CurrentUser>('/auth/me'));
+    const me = await api.get<CurrentUser>('/auth/me');
+    if (authSession.get()) setUser(me);
   }, []);
 
-  const logout = useCallback(async () => {
-    try {
-      await api.post('/auth/logout');
-    } catch {
-      // Even if the server is unreachable, forget the session locally.
-    } finally {
-      authSession.clear();
-      queryClient.clear();
+  const logout = useCallback(() => {
+    const session = authSession.get();
+    authSession.clear();
+    if (session) {
+      void api
+        .post('/auth/logout', undefined, {
+          headers: { Authorization: `Bearer ${session.accessToken}` },
+        })
+        .catch(() => {
+          // Local sign-out still works if server revocation fails.
+        });
     }
-  }, [queryClient]);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({ status, user, login, register, verifyEmail, resendCode, refreshUser, logout }),

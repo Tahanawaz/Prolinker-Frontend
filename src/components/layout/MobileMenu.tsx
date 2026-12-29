@@ -22,7 +22,7 @@ import { SUPPORTED_LANGUAGES } from '@/types/api';
 interface MobileMenuProps {
   id: string;
   onNavigate: () => void;
-  onLogout: () => Promise<void>;
+  onLogout: () => void;
 }
 
 /** Staggered entrance: each block appears a beat after the previous one. */
@@ -184,7 +184,7 @@ export function MobileMenu({ id, onNavigate, onLogout }: MobileMenuProps) {
                 <ButtonLink to="/dashboard" variant="accent" size="md" onClick={onNavigate}>
                   {nav.dashboard}
                 </ButtonLink>
-                <Button variant="glass" size="md" onClick={() => void onLogout()}>
+                <Button variant="glass" size="md" onClick={onLogout}>
                   {nav.logout}
                 </Button>
               </>

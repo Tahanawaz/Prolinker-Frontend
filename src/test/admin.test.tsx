@@ -67,6 +67,9 @@ function mockApi(role: CurrentUser['role']) {
         bookingsByStatus: {},
         totalBookings: 0,
         recentBookings: [],
+        upcoming: [],
+        amountTotal: 0,
+        amountThisMonth: 0,
       } as never);
     return Promise.reject(new Error(`unexpected GET ${url}`));
   });

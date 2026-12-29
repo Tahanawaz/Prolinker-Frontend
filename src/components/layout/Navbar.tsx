@@ -1,12 +1,13 @@
 import { ArrowRight, BadgeCheck, ChevronDown, LogOut } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 
 import { CategoryIcon } from '@/components/marketing/CategoryIcon';
 import { Logo } from '@/components/marketing/Logo';
 import { ButtonLink } from '@/components/ui/Button';
 import { CATEGORY_SLUGS, useContent } from '@/content';
 import { useAuth } from '@/features/auth/authContext';
+import { useConfirmSignOut } from '@/features/auth/useConfirmSignOut';
 import { useDismiss, useLockBodyScroll } from '@/hooks/useDismiss';
 import { useScrollDirection } from '@/hooks/useScrollDirection';
 import { useScrolled } from '@/hooks/useScrolled';
@@ -31,8 +32,8 @@ export function Navbar() {
   const location = useLocation();
   const scrolled = useScrolled();
   const direction = useScrollDirection();
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
+  const confirmSignOut = useConfirmSignOut();
 
   const [openMenu, setOpenMenu] = useState<{ menu: Menu; key: string } | null>(null);
   const isOpen = (menu: Menu) => openMenu?.menu === menu && openMenu.key === location.key;
@@ -42,10 +43,9 @@ export function Navbar() {
   const close = useCallback(() => {
     setOpenMenu(null);
   }, []);
-  const onLogout = async () => {
+  const onLogout = () => {
     close();
-    await logout();
-    void navigate('/', { replace: true });
+    void confirmSignOut();
   };
   const toggle = (menu: Menu) => {
     setOpenMenu(isOpen(menu) ? null : { menu, key: location.key });
@@ -260,7 +260,7 @@ export function Navbar() {
                 </Link>
                 <button
                   type="button"
-                  onClick={() => void onLogout()}
+                  onClick={onLogout}
                   aria-label={nav.logout}
                   title={nav.logout}
                   className={cn(

@@ -1,5 +1,6 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useMatch } from 'react-router-dom';
 
+import { FeedbackProvider } from '@/components/app/Feedback';
 import { useContent } from '@/content';
 
 import { BackToTop } from './BackToTop';
@@ -11,20 +12,32 @@ import { ScrollManager } from './ScrollManager';
 export function PublicLayout() {
   const { common } = useContent();
   const { pathname } = useLocation();
+  const login = useMatch('/login');
+  const signup = useMatch('/signup');
+  const credentials = login !== null || signup !== null;
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="skip-link">
-        {common.skipToContent}
-      </a>
-      <ScrollManager />
-      <Navbar />
-      {/* Re-keyed per page so every navigation fades the new page in. */}
-      <main id="main" key={pathname} className="flex-1 animate-page-in">
-        <Outlet />
-      </main>
-      <Footer />
-      <BackToTop />
-    </div>
+    <FeedbackProvider>
+      <div className="flex min-h-dvh flex-col">
+        <a href="#main" className="skip-link">
+          {common.skipToContent}
+        </a>
+        <ScrollManager />
+        <Navbar />
+        <main
+          id="main"
+          key={credentials ? 'credentials' : pathname}
+          className={credentials ? 'flex-1' : 'flex-1 animate-page-in'}
+        >
+          <Outlet />
+        </main>
+        {login ? null : (
+          <>
+            <Footer />
+            <BackToTop />
+          </>
+        )}
+      </div>
+    </FeedbackProvider>
   );
 }

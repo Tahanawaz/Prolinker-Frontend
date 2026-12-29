@@ -205,12 +205,12 @@ export const router = createBrowserRouter([
             lazy: () => import('@/pages/LegalPage').then((m) => ({ Component: m.TermsPage })),
           },
           {
-            path: 'login',
-            lazy: () => import('@/pages/LoginPage').then((m) => ({ Component: m.default })),
-          },
-          {
-            path: 'signup',
-            lazy: () => import('@/pages/SignupPage').then((m) => ({ Component: m.default })),
+            lazy: () =>
+              import('@/features/auth/CredentialsPage').then((m) => ({ Component: m.default })),
+            children: [
+              { path: 'login', element: null },
+              { path: 'signup', element: null },
+            ],
           },
           {
             path: 'forgot-password',

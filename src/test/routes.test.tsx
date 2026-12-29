@@ -26,7 +26,6 @@ const PAGES = [
   '/contact',
   '/privacy',
   '/terms',
-  '/login',
   '/signup',
   '/forgot-password',
   '/this-page-does-not-exist',
@@ -51,6 +50,12 @@ describe.each(['en', 'ur'] as const)('public site (%s)', (language) => {
     expect(screen.getByRole('contentinfo')).toBeTruthy();
     // Exactly one h1 per page (SEO / a11y).
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('renders login in the compact layout', async () => {
+    await renderAt('/login');
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
+    expect(screen.queryByRole('contentinfo')).toBeNull();
   });
 
   it('sets the document direction', () => {

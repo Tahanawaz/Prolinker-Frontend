@@ -7,14 +7,14 @@ export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 export interface AuthContextValue {
   status: AuthStatus;
   user: CurrentUser | null;
-  login: (email: string, password: string) => Promise<CurrentUser>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<CurrentUser>;
   register: (input: RegisterInput) => Promise<RegisterResult>;
   /** Confirm the emailed code; signs the user in on success. */
   verifyEmail: (email: string, code: string) => Promise<CurrentUser>;
   resendCode: (email: string) => Promise<void>;
   /** Re-read the signed-in user's profile from the API (e.g. after editing it). */
   refreshUser: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

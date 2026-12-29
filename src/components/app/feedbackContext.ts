@@ -6,6 +6,7 @@ export interface ConfirmOptions {
   title: string;
   body?: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   tone?: 'danger' | 'default';
 }
 

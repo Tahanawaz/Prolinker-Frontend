@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
@@ -32,6 +32,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     (ConfirmOptions & { resolve: (ok: boolean) => void }) | null
   >(null);
   const nextId = useRef(1);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (pending) cancelButton.current?.focus();
+  }, [pending]);
 
   const dismiss = useCallback((id: number) => {
     setToasts((list) => list.filter((t) => t.id !== id));
@@ -110,13 +115,14 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           {pending.body ? <p className="text-sm text-ink-soft">{pending.body}</p> : null}
           <div className="mt-5 flex justify-end gap-2">
             <Button
+              ref={cancelButton}
               variant="ghost"
               size="sm"
               onClick={() => {
                 settle(false);
               }}
             >
-              Cancel
+              {pending.cancelLabel ?? 'Cancel'}
             </Button>
             <Button
               size="sm"

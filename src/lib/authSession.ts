@@ -1,44 +1,45 @@
-import type { AuthSession } from '@/types/api';
+import { z } from 'zod';
 
-/**
- * The signed-in user's tokens, issued by the ProLinker API (the browser never
- * talks to the database or Supabase directly).
- *
- * Persisted in localStorage so a refresh keeps you signed in. Access tokens
- * are short-lived and rotated via /auth/refresh. The strict CSP planned for
- * production limits XSS exposure; moving to httpOnly cookies is a possible
- * future hardening step.
- */
-const STORAGE_KEY = 'prolinker.session';
+import type { AuthSession } from '@/types/api';
 
 type Listener = (session: AuthSession | null) => void;
 
-function isSession(value: unknown): value is AuthSession {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'accessToken' in value &&
-    typeof value.accessToken === 'string' &&
-    'refreshToken' in value &&
-    typeof value.refreshToken === 'string' &&
-    'expiresAt' in value &&
-    typeof value.expiresAt === 'number'
-  );
-}
+const REMEMBERED_SESSION_KEY = 'prolinker.rememberedSession';
+const storedSessionSchema = z.object({
+  accessToken: z.string().min(1),
+  refreshToken: z.string().min(1),
+  expiresAt: z.number(),
+  tokenType: z.literal('bearer'),
+});
 
-function readStored(): AuthSession | null {
+function readRememberedSession(): AuthSession | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    return isSession(parsed) ? parsed : null;
+    // Sessions saved before opt-in was introduced must not be restored.
+    localStorage.removeItem('prolinker.session');
+    const stored = localStorage.getItem(REMEMBERED_SESSION_KEY);
+    if (!stored) return null;
+    const result = storedSessionSchema.safeParse(JSON.parse(stored));
+    return result.success ? result.data : null;
   } catch {
     return null;
   }
 }
 
-let current: AuthSession | null = readStored();
+let current = readRememberedSession();
+let remembered = current !== null;
 const listeners = new Set<Listener>();
+
+function saveRememberedSession(): void {
+  try {
+    if (remembered && current) {
+      localStorage.setItem(REMEMBERED_SESSION_KEY, JSON.stringify(current));
+    } else {
+      localStorage.removeItem(REMEMBERED_SESSION_KEY);
+    }
+  } catch {
+    // Sign-in still works in memory when storage is unavailable.
+  }
+}
 
 function emit(): void {
   for (const listener of listeners) listener(current);
@@ -49,23 +50,17 @@ export const authSession = {
     return current;
   },
 
-  set(session: AuthSession): void {
+  set(session: AuthSession, rememberMe = remembered): void {
     current = session;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    } catch {
-      // storage unavailable: keep the session in memory only
-    }
+    remembered = rememberMe;
+    saveRememberedSession();
     emit();
   },
 
   clear(): void {
     current = null;
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
+    remembered = false;
+    saveRememberedSession();
     emit();
   },
 

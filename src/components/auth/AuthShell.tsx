@@ -8,9 +8,9 @@ import { cn } from '@/lib/cn';
 
 interface AuthShellProps {
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   /** Shows the Log in | Sign up switch when set. */
-  mode?: 'login' | 'signup';
+  mode?: 'login' | 'signup' | undefined;
   children: ReactNode;
   footer?: ReactNode;
 }
@@ -24,7 +24,14 @@ function AuthTabs({ mode }: { mode: 'login' | 'signup' }) {
   ] as const;
 
   return (
-    <div className="relative mb-7 grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
+    <div
+      className={cn(
+        'relative grid grid-cols-2 rounded-2xl bg-slate-100 p-1',
+        mode === 'login'
+          ? 'mb-3 [@media(max-height:35rem)]:mb-2 sm:[@media(max-height:35rem)]:order-last sm:[@media(max-height:35rem)]:mb-0'
+          : 'mb-7',
+      )}
+    >
       <span
         aria-hidden="true"
         className={cn(
@@ -57,9 +64,17 @@ function AuthTabs({ mode }: { mode: 'login' | 'signup' }) {
 export function AuthShell({ title, subtitle, mode, children, footer }: AuthShellProps) {
   const { auth, home } = useContent();
   const stats = home.stats.slice(0, 3);
+  const compact = mode === 'login';
 
   return (
-    <section className="relative isolate min-h-dvh overflow-hidden bg-brand-950 pb-12 pt-24 sm:pb-16 sm:pt-28 lg:pt-32">
+    <section
+      className={cn(
+        'relative isolate min-h-dvh overflow-hidden bg-brand-950',
+        compact
+          ? 'grid items-center pb-3 pt-[5.25rem] [@media(max-height:35rem)]:pb-2 [@media(max-height:35rem)]:pt-[4.75rem]'
+          : 'pb-12 pt-24 sm:pb-16 sm:pt-28 lg:pt-32',
+      )}
+    >
       <div aria-hidden="true" className="bg-grid-dark mask-fade-b absolute inset-0 -z-10" />
       <div
         aria-hidden="true"
@@ -70,9 +85,21 @@ export function AuthShell({ title, subtitle, mode, children, footer }: AuthShell
         className="absolute bottom-0 end-[-10%] -z-10 h-80 w-80 animate-blob-slow rounded-full bg-accent-400/15 blur-3xl"
       />
 
-      <div className="container grid items-center gap-12 lg:grid-cols-[1fr_minmax(0,29rem)] lg:gap-16 xl:gap-24">
+      <div
+        className={cn(
+          'container grid items-center gap-12 lg:gap-16 xl:gap-24',
+          compact
+            ? 'lg:[@media(min-height:36rem)]:grid-cols-[1fr_minmax(0,29rem)]'
+            : 'lg:grid-cols-[1fr_minmax(0,29rem)]',
+        )}
+      >
         {/* Brand story (desktop only) */}
-        <div className="hidden animate-fade-left text-white lg:block rtl:animate-fade-right">
+        <div
+          className={cn(
+            'hidden animate-fade-left text-white rtl:animate-fade-right',
+            compact ? 'lg:[@media(min-height:36rem)]:block' : 'lg:block',
+          )}
+        >
           <Badge tone="dark">{auth.panel.eyebrow}</Badge>
           <p className="mt-6 max-w-md text-balance font-display text-3xl font-bold leading-snug xl:text-[2.1rem]">
             {auth.panel.title}
@@ -109,21 +136,44 @@ export function AuthShell({ title, subtitle, mode, children, footer }: AuthShell
 
         {/* Form card */}
         <div className="mx-auto w-full max-w-[29rem] animate-scale-in">
-          <div className="rounded-[1.75rem] bg-white p-5 shadow-lift ring-1 ring-black/5 xs:p-6 sm:p-8">
-            {mode ? <AuthTabs mode={mode} /> : null}
-            <h1 className="text-[1.4rem] font-bold leading-tight tracking-tight text-ink sm:text-[1.65rem]">
-              {title}
-            </h1>
-            {subtitle ? (
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted sm:text-[15px]">
-                {subtitle}
+          <div
+            className={cn(
+              'rounded-[1.75rem] bg-white shadow-lift ring-1 ring-black/5',
+              compact ? 'p-4 sm:px-6 [@media(max-height:35rem)]:py-3' : 'p-5 xs:p-6 sm:p-8',
+            )}
+          >
+            <div
+              className={cn(
+                compact &&
+                  'sm:[@media(max-height:35rem)]:grid sm:[@media(max-height:35rem)]:grid-cols-[1fr_minmax(9rem,0.8fr)] sm:[@media(max-height:35rem)]:items-center sm:[@media(max-height:35rem)]:gap-4',
+              )}
+            >
+              {mode ? <AuthTabs mode={mode} /> : null}
+              <div>
+                <h1 className="text-[1.4rem] font-bold leading-tight tracking-tight text-ink sm:text-[1.65rem]">
+                  {title}
+                </h1>
+                {subtitle ? (
+                  <p
+                    className={cn(
+                      'mt-1.5 text-sm leading-relaxed text-ink-muted sm:text-[15px]',
+                      compact && '[@media(max-height:35rem)]:hidden',
+                    )}
+                  >
+                    {subtitle}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <div className={compact ? 'mt-3 [@media(max-height:35rem)]:mt-2' : 'mt-6'}>
+              {children}
+            </div>
+            {compact ? null : (
+              <p className="mt-6 flex items-start gap-2 border-t border-slate-100 pt-5 text-xs leading-relaxed text-ink-muted">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
+                {auth.secureNote}
               </p>
-            ) : null}
-            <div className="mt-6">{children}</div>
-            <p className="mt-6 flex items-start gap-2 border-t border-slate-100 pt-5 text-xs leading-relaxed text-ink-muted">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-              {auth.secureNote}
-            </p>
+            )}
           </div>
 
           {footer ? (
@@ -131,17 +181,19 @@ export function AuthShell({ title, subtitle, mode, children, footer }: AuthShell
           ) : null}
 
           {/* Compact trust chips on phones (the brand panel is hidden there) */}
-          <ul className="mt-6 flex flex-wrap justify-center gap-2 lg:hidden">
-            {auth.panel.points.map((point) => (
-              <li
-                key={point}
-                className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-brand-100/75"
-              >
-                <CircleCheck className="h-3.5 w-3.5 text-accent-300" aria-hidden="true" />
-                {point}
-              </li>
-            ))}
-          </ul>
+          {compact ? null : (
+            <ul className="mt-6 flex flex-wrap justify-center gap-2 lg:hidden">
+              {auth.panel.points.map((point) => (
+                <li
+                  key={point}
+                  className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-brand-100/75"
+                >
+                  <CircleCheck className="h-3.5 w-3.5 text-accent-300" aria-hidden="true" />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </section>

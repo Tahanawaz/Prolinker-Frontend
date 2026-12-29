@@ -41,6 +41,7 @@ const refreshHttp = axios.create({ baseURL: env.VITE_API_URL, timeout: 15_000 })
 /** Endpoints where a 401 means "wrong credentials", not "token expired". */
 const NO_REFRESH_PATHS = [
   '/auth/login',
+  '/auth/logout',
   '/auth/register',
   '/auth/verify-email',
   '/auth/resend-code',
@@ -51,34 +52,40 @@ const NO_REFRESH_PATHS = [
 
 http.interceptors.request.use((config) => {
   const token = authSession.get()?.accessToken;
-  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  if (token && !config.headers.has('Authorization')) {
+    config.headers.set('Authorization', `Bearer ${token}`);
+  }
   config.headers.set('Accept-Language', i18n.language);
   return config;
 });
 
 // ---- Silent token refresh ---------------------------------------------------
-let refreshInFlight: Promise<AuthSession | null> | null = null;
+const refreshes = new WeakMap<AuthSession, Promise<AuthSession | null>>();
 
-/** One refresh at a time: concurrent 401s all wait for the same request. */
+/** Concurrent 401s for the same session share one refresh. */
 function refreshSession(): Promise<AuthSession | null> {
-  const refreshToken = authSession.get()?.refreshToken;
-  if (!refreshToken) return Promise.resolve(null);
+  const session = authSession.get();
+  if (!session?.refreshToken) return Promise.resolve(null);
+  const pending = refreshes.get(session);
+  if (pending) return pending;
 
-  refreshInFlight ??= refreshHttp
-    .post<ApiResponse<LoginResult>>('/auth/refresh', { refreshToken })
+  const refresh = refreshHttp
+    .post<ApiResponse<LoginResult>>('/auth/refresh', { refreshToken: session.refreshToken })
     .then((response) => {
+      if (authSession.get() !== session) return null;
       if (!response.data.success) throw new Error('refresh failed');
       authSession.set(response.data.data.session);
       return response.data.data.session;
     })
     .catch(() => {
-      authSession.clear();
+      if (authSession.get() === session) authSession.clear();
       return null;
     })
     .finally(() => {
-      refreshInFlight = null;
+      refreshes.delete(session);
     });
-  return refreshInFlight;
+  refreshes.set(session, refresh);
+  return refresh;
 }
 
 const retried = new WeakSet<InternalAxiosRequestConfig>();
@@ -96,7 +103,7 @@ http.interceptors.response.use(undefined, async (error: unknown) => {
   if (body?.error?.code === 'INVALID_CREDENTIALS') throw error;
 
   const session = await refreshSession();
-  if (!session) throw error;
+  if (!session || authSession.get() !== session) throw error;
 
   retried.add(config);
   config.headers.set('Authorization', `Bearer ${session.accessToken}`);
