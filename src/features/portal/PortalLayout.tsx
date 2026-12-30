@@ -35,7 +35,7 @@ function NotificationsBell() {
   const list = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api.get<AppNotification[]>('/notifications'),
-    refetchInterval: 60_000,
+    refetchInterval: 15_000,
   });
   const readAll = useMutation({
     mutationFn: () => api.post('/notifications/read-all'),
@@ -48,6 +48,7 @@ function NotificationsBell() {
       label="Notifications"
       icon={<Bell className="h-[18px] w-[18px]" aria-hidden="true" />}
       badge={unread}
+      onOpen={() => void list.refetch()}
     >
       {() => (
         <div>

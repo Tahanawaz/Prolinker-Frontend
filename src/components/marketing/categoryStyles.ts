@@ -5,6 +5,7 @@ import {
   PaintRoller,
   Snowflake,
   Sparkles,
+  Tags,
   Wrench,
   Zap,
   type LucideIcon,
@@ -34,3 +35,23 @@ export const CATEGORY_TINTS: Record<CategorySlug, string> = {
   mason: 'bg-stone-100 text-stone-700 ring-stone-200',
   labourer: 'bg-brand-50 text-brand-700 ring-brand-100',
 };
+
+export const CATEGORY_ICON_CHOICES = [
+  { value: 'wrench', label: 'Wrench', style: 'plumber' },
+  { value: 'zap', label: 'Lightning', style: 'electrician' },
+  { value: 'hammer', label: 'Hammer', style: 'carpenter' },
+  { value: 'paint-roller', label: 'Paint roller', style: 'painter' },
+  { value: 'snowflake', label: 'Snowflake', style: 'ac-technician' },
+  { value: 'sparkles', label: 'Sparkles', style: 'cleaner' },
+  { value: 'brick-wall', label: 'Brick wall', style: 'mason' },
+  { value: 'hard-hat', label: 'Hard hat', style: 'labourer' },
+] as const;
+
+export function categoryAppearance(slug: string, iconKey?: string | null) {
+  const choice = CATEGORY_ICON_CHOICES.find((item) => item.value === iconKey);
+  const fallback = CATEGORY_ICON_CHOICES.find((item) => item.style === slug);
+  const style = (choice ?? fallback)?.style;
+  return style
+    ? { Icon: CATEGORY_ICONS[style], tint: CATEGORY_TINTS[style] }
+    : { Icon: Tags, tint: 'bg-brand-50 text-brand-700 ring-brand-100' };
+}

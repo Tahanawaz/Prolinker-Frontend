@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, UserX, Users } from 'lucide-react';
+import { Eye, Plus, UserX, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
@@ -10,7 +10,8 @@ import { Field, Input } from '@/components/ui/Field';
 import { FormAlert } from '@/components/ui/FormAlert';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useFeedback } from '@/components/app/feedbackContext';
-import { errorText, fmtDate, useDebounced } from '@/components/app/hooks';
+import { errorText, useDebounced } from '@/components/app/hooks';
+import { AccountDetailsModal } from '@/features/admin/AccountDetailsModal';
 import type { AdminUser, Paginated } from '@/features/admin/types';
 import {
   Avatar,
@@ -51,6 +52,7 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState('');
   const [active, setActive] = useState('');
   const [adding, setAdding] = useState(false);
+  const [viewing, setViewing] = useState<string | null>(null);
   const search = useDebounced(q);
   const filtered = Boolean(search || role || active);
 
@@ -223,7 +225,7 @@ export default function AdminUsersPage() {
           </EmptyState>
         ) : (
           <>
-            <DataTable head={['User', 'Role', 'City', 'Status', 'Joined', '']}>
+            <DataTable head={['User', 'Role', 'City', 'Status', '']}>
               {list.data.items.map((u) => {
                 const locked =
                   u.id === me?.id || u.role === 'super_admin' || (u.role === 'admin' && !isSuper);
@@ -241,7 +243,7 @@ export default function AdminUsersPage() {
                               </span>
                             ) : null}
                           </p>
-                          <p className="truncate text-xs text-ink-muted">
+                          <p className="max-w-[15rem] truncate text-xs text-ink-muted">
                             {u.email ?? u.phone ?? '—'}
                           </p>
                         </div>
@@ -273,30 +275,42 @@ export default function AdminUsersPage() {
                         {u.isActive ? 'Active' : 'Deactivated'}
                       </Pill>
                     </Td>
-                    <Td className="whitespace-nowrap text-ink-muted">{fmtDate(u.createdAt)}</Td>
                     <Td className="text-end">
-                      {locked ? null : (
+                      <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
                         <Button
                           size="sm"
                           variant="outline"
-                          className="!h-8"
-                          disabled={setStatus.isPending}
-                          onClick={() => void onToggle(u)}
+                          className="px-2.5"
+                          aria-label={`View ${u.fullName}`}
+                          onClick={() => {
+                            setViewing(u.id);
+                          }}
                         >
-                          {u.isActive ? 'Deactivate' : 'Activate'}
+                          <Eye className="h-4 w-4" aria-hidden="true" /> View
                         </Button>
-                      )}
-                      {locked || !isSuper ? null : (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="ms-1 !h-8 !text-red-600"
-                          disabled={remove.isPending}
-                          onClick={() => void onDelete(u)}
-                        >
-                          Delete
-                        </Button>
-                      )}
+                        {locked ? null : (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="px-2.5"
+                            disabled={setStatus.isPending}
+                            onClick={() => void onToggle(u)}
+                          >
+                            {u.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                        )}
+                        {locked || !isSuper ? null : (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="px-2.5 text-red-600"
+                            disabled={remove.isPending}
+                            onClick={() => void onDelete(u)}
+                          >
+                            Delete
+                          </Button>
+                        )}
+                      </div>
                     </Td>
                   </tr>
                 );
@@ -306,6 +320,15 @@ export default function AdminUsersPage() {
           </>
         )}
       </Panel>
+      {viewing ? (
+        <AccountDetailsModal
+          key={viewing}
+          id={viewing}
+          onClose={() => {
+            setViewing(null);
+          }}
+        />
+      ) : null}
       {adding ? (
         <AddAdminModal
           onClose={() => {

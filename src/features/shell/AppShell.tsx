@@ -294,11 +294,13 @@ export function Popover({
   label,
   icon,
   badge,
+  onOpen,
   children,
 }: {
   label: string;
   icon: ReactNode;
   badge?: number;
+  onOpen?: () => void;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -314,7 +316,8 @@ export function Popover({
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => {
-          setOpen((o) => !o);
+          if (!open) onOpen?.();
+          setOpen(!open);
         }}
         className="relative grid h-9 w-9 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-slate-100"
       >

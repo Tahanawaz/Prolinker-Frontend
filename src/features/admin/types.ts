@@ -1,4 +1,10 @@
-import type { BookingStatus, Paginated, UserRole, VerificationStatus } from '@/types/api';
+import type {
+  BookingStatus,
+  Paginated,
+  UserRole,
+  VerificationStatus,
+  WorkerProfile,
+} from '@/types/api';
 
 /** Admin API shapes (mirror of backend/shared; the backend is the source of truth). */
 export type { Paginated };
@@ -47,6 +53,10 @@ export interface AdminUser {
   city: string | null;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface AdminUserDetail extends AdminUser {
+  worker: WorkerProfile | null;
 }
 
 export interface AdminWorker {

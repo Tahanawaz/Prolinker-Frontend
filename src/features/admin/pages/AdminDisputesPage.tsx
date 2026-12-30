@@ -56,9 +56,12 @@ function ResolveModal({ dispute, onClose }: { dispute: Dispute; onClose: () => v
           })(e);
         }}
       >
-        <p className="rounded-xl bg-slate-50 p-3 text-[13px] text-ink-soft">
-          {dispute.description}
-        </p>
+        <dl className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <dt className="text-xs font-medium text-ink-muted">Reported issue</dt>
+          <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-ink-soft">
+            {dispute.description}
+          </dd>
+        </dl>
         <Field id="rs-outcome" label="Decision">
           <Select id="rs-outcome" {...register('outcome')}>
             <option value="pay">Pay the worker (job stands)</option>

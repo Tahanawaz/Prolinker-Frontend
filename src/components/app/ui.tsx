@@ -12,10 +12,13 @@ import {
   cloneElement,
   isValidElement,
   useEffect,
+  useId,
+  useRef,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { Button } from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/Field';
@@ -526,55 +529,116 @@ export function Tabs<T extends string>({
 
 export function Modal({
   title,
+  description,
   onClose,
   children,
+  footer,
   size = 'md',
 }: {
   title: string;
+  description?: string | undefined;
   onClose: () => void;
-  children: ReactNode;
-  size?: 'sm' | 'md';
+  children?: ReactNode;
+  footer?: ReactNode;
+  size?: 'sm' | 'md' | 'lg';
 }) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (!dialogRef.current?.contains(previousFocus)) dialogRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+      if (e.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      const controls = Array.from(
+        dialog?.querySelectorAll<HTMLElement>(
+          'a[href], button, input, select, textarea, [tabindex]',
+        ) ?? [],
+      ).filter((control) => control.tabIndex >= 0 && !control.matches(':disabled, [hidden]'));
+      const first = controls[0];
+      const last = controls.at(-1);
+      const focus = document.activeElement;
+      if (
+        !dialog?.contains(focus) ||
+        focus === dialog ||
+        (e.shiftKey ? focus === first : focus === last)
+      ) {
+        e.preventDefault();
+        ((e.shiftKey ? last : first) ?? dialog)?.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
     };
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-[60] grid place-items-end p-0 sm:place-items-center sm:p-4">
-      <button
-        type="button"
-        aria-label="Close dialog"
-        tabIndex={-1}
+  return createPortal(
+    <div className="fixed inset-0 z-[60] grid place-items-end sm:place-items-center sm:p-5">
+      <div
+        aria-hidden="true"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-slate-950/50 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-slate-950/55 backdrop-blur-[3px]"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={title}
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
         className={cn(
-          'relative max-h-[92dvh] w-full animate-fade-up overflow-y-auto rounded-t-2xl bg-white p-5 shadow-lift sm:rounded-2xl',
-          size === 'sm' ? 'max-w-sm' : 'max-w-lg',
+          'relative flex max-h-[92dvh] w-full animate-fade-up flex-col overflow-hidden rounded-t-3xl bg-white shadow-lift outline-none ring-1 ring-black/10 sm:rounded-3xl',
+          { sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-3xl' }[size],
         )}
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-ink">{title}</h2>
+        <header className="flex items-start justify-between gap-4 border-b border-brand-100 bg-brand-50/65 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h2 id={titleId} className="break-words font-display text-lg font-bold text-ink">
+              {title}
+            </h2>
+            {description ? (
+              <p id={descriptionId} className="mt-1 text-sm leading-5 text-ink-soft">
+                {description}
+              </p>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1 text-ink-muted hover:bg-slate-100"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-brand-100 bg-white text-ink-muted hover:border-brand-200 hover:text-brand-800 focus-visible:ring-2 focus-visible:ring-brand-500"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
-        </div>
-        {children}
+        </header>
+        {children ? (
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+            {children}
+          </div>
+        ) : null}
+        {footer ? (
+          <footer className="shrink-0 border-t border-slate-200 bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
+            {footer}
+          </footer>
+        ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

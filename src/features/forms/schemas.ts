@@ -71,10 +71,16 @@ export const passwordFormSchema = z
   });
 
 export const SLOTS = [
-  { value: 'morning', label: 'Morning (9am – 12pm)', start: '09:00' },
-  { value: 'afternoon', label: 'Afternoon (1pm – 4pm)', start: '13:00' },
-  { value: 'evening', label: 'Evening (5pm – 8pm)', start: '17:00' },
+  { value: 'morning', label: 'Morning', hours: '9 AM – 12 PM', start: '09:00' },
+  { value: 'afternoon', label: 'Afternoon', hours: '1 PM – 4 PM', start: '13:00' },
+  { value: 'evening', label: 'Evening', hours: '5 PM – 8 PM', start: '17:00' },
 ] as const;
+
+export const BOOKING_WINDOW_MS = 90 * 86_400_000;
+
+export function pakistanDate(timestamp: number): string {
+  return new Date(timestamp + 5 * 3_600_000).toISOString().slice(0, 10);
+}
 
 /** A day and slot as an instant, in Pakistan time. */
 export function slotStart(date: string, slot: string): Date {
@@ -91,10 +97,10 @@ export const bookingFormSchema = z
     timeSlot: createBookingSchema.shape.timeSlot,
   })
   .refine((v) => slotStart(v.date, v.timeSlot).getTime() > Date.now(), {
-    path: ['date'],
-    error: 'That time has passed. Choose a later day or slot.',
+    path: ['timeSlot'],
+    error: 'This slot has passed. Choose a later slot or date.',
   })
-  .refine((v) => slotStart(v.date, v.timeSlot).getTime() < Date.now() + 90 * 86_400_000, {
+  .refine((v) => slotStart(v.date, v.timeSlot).getTime() < Date.now() + BOOKING_WINDOW_MS, {
     path: ['date'],
     error: 'Bookings can be made up to 90 days ahead',
   });

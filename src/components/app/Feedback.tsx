@@ -107,36 +107,37 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       {pending ? (
         <Modal
           title={pending.title}
+          description={pending.body}
           onClose={() => {
             settle(false);
           }}
           size="sm"
-        >
-          {pending.body ? <p className="text-sm text-ink-soft">{pending.body}</p> : null}
-          <div className="mt-5 flex justify-end gap-2">
-            <Button
-              ref={cancelButton}
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                settle(false);
-              }}
-            >
-              {pending.cancelLabel ?? 'Cancel'}
-            </Button>
-            <Button
-              size="sm"
-              className={
-                pending.tone === 'danger' ? '!bg-rose-600 !shadow-none hover:!bg-rose-700' : ''
-              }
-              onClick={() => {
-                settle(true);
-              }}
-            >
-              {pending.confirmLabel ?? 'Confirm'}
-            </Button>
-          </div>
-        </Modal>
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                ref={cancelButton}
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  settle(false);
+                }}
+              >
+                {pending.cancelLabel ?? 'Cancel'}
+              </Button>
+              <Button
+                size="sm"
+                className={
+                  pending.tone === 'danger' ? '!bg-rose-600 !shadow-none hover:!bg-rose-700' : ''
+                }
+                onClick={() => {
+                  settle(true);
+                }}
+              >
+                {pending.confirmLabel ?? 'Confirm'}
+              </Button>
+            </div>
+          }
+        />
       ) : null}
     </FeedbackContext.Provider>
   );

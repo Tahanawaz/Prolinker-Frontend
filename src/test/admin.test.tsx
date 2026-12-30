@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -55,9 +55,10 @@ const analytics = {
   usersByCity: [{ city: 'Lahore', users: 9 }],
 };
 
-function mockApi(role: CurrentUser['role']) {
+function mockApi(role: CurrentUser['role'], responses: Record<string, unknown> = {}) {
   authSession.set(session);
   vi.spyOn(api, 'get').mockImplementation((url: string) => {
+    if (Object.hasOwn(responses, url)) return Promise.resolve(responses[url] as never);
     if (url === '/auth/me') return Promise.resolve(makeUser(role) as never);
     if (url === '/admin/stats') return Promise.resolve(stats as never);
     if (url === '/admin/analytics') return Promise.resolve(analytics as never);
@@ -99,6 +100,121 @@ describe('admin portal', () => {
       expect(memoryRouter.state.location.pathname).toBe('/login');
     });
   });
+
+  it('filters categories by visibility and Urdu name and previews the slug when creating one', async () => {
+    mockApi('admin', {
+      '/admin/categories': [
+        {
+          id: 'cleaning',
+          name: 'Cleaning',
+          nameUr: 'صفائی',
+          slug: 'cleaning',
+          icon: 'sparkles',
+          sortOrder: 1,
+          isActive: true,
+        },
+        {
+          id: 'painting',
+          name: 'Painting',
+          nameUr: null,
+          slug: 'painting',
+          icon: null,
+          sortOrder: 2,
+          isActive: false,
+        },
+      ],
+    });
+    renderAt('/admin/categories');
+    const filters = await screen.findByRole('tablist', { name: 'Category visibility' });
+    fireEvent.click(within(filters).getByRole('tab', { name: 'Hidden (1)' }));
+    expect(await screen.findByText('Painting')).toBeTruthy();
+    expect(screen.queryByText('Cleaning')).toBeNull();
+
+    fireEvent.click(within(filters).getByRole('tab', { name: 'All (2)' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search categories' }), {
+      target: { value: 'صفائی' },
+    });
+    expect(await screen.findByText('Cleaning')).toBeTruthy();
+    expect(screen.queryByText('Painting')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'New category' }));
+    const dialog = await screen.findByRole('dialog', { name: 'New category' });
+    fireEvent.change(within(dialog).getByLabelText(/Name \(English\)/i), {
+      target: { value: 'Roof Repair' },
+    });
+    expect(within(dialog).getByText('/roof-repair')).toBeTruthy();
+    expect(within(dialog).getByRole('combobox', { name: 'Icon' })).toBeTruthy();
+  });
+
+  it.each(['worker', 'customer'] as const)(
+    'shows %s details and order history from View',
+    async (role) => {
+      const isWorker = role === 'worker';
+      const user = {
+        ...makeUser(role),
+        id: `details-${role}`,
+        fullName: isWorker ? 'Ali Raza' : 'Sara Khan',
+        email: 'details@example.com',
+        city: 'Lahore',
+      };
+      const worker = {
+        ...user,
+        serviceArea: 'Gulberg',
+        skills: ['Pipe fitting'],
+        categoryIds: [],
+        isAvailable: true,
+        hourlyRate: 1200,
+        avgRating: 4.8,
+        totalJobs: 8,
+        experienceYears: 6,
+        verificationStatus: 'approved',
+        verificationNote: 'Identity checked',
+        cnicNumber: null,
+        verifiedAt: null,
+        tevtaCertified: false,
+        hasCnicDocument: true,
+        hasTevtaCertificate: false,
+      };
+      const counterpart = { id: 'other', fullName: isWorker ? 'Sara Khan' : 'Ali Raza' };
+      mockApi('admin', {
+        [isWorker ? '/admin/workers' : '/admin/users']: {
+          items: [isWorker ? worker : user],
+          total: 1,
+          page: 1,
+          pageSize: 12,
+        },
+        [`/admin/users/${user.id}`]: { ...user, worker: isWorker ? worker : null },
+        [`/admin/users/${user.id}/bookings`]: {
+          items: [
+            {
+              id: 'test-booking',
+              customer: isWorker ? counterpart : user,
+              worker: isWorker ? user : counterpart,
+              category: { name: 'Plumbing' },
+              status: 'completed',
+              scheduledAt: '2026-01-15T00:00:00Z',
+              finalAmount: 1200,
+            },
+          ],
+          page: 1,
+          pageSize: 6,
+          total: 1,
+        },
+      });
+      renderAt(isWorker ? '/admin/workers' : '/admin/users');
+
+      fireEvent.click(await screen.findByRole('button', { name: `View ${user.fullName}` }));
+      const dialog = await screen.findByRole('dialog', { name: user.fullName });
+      const history = within(dialog).getByRole('region', { name: 'Order history' });
+      expect(await within(history).findByText('Plumbing')).toBeTruthy();
+      expect(within(history).getByText(new RegExp(counterpart.fullName))).toBeTruthy();
+      expect(within(dialog).getByText(user.email)).toBeTruthy();
+      if (isWorker) {
+        expect(within(dialog).getByText('Gulberg')).toBeTruthy();
+        expect(within(dialog).getByRole('button', { name: 'View CNIC' })).toBeTruthy();
+      }
+    },
+  );
 
   it.each(['customer', 'worker'] as const)('keeps a %s out of /admin', async (role) => {
     mockApi(role);

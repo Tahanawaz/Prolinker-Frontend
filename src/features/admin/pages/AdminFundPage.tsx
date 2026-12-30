@@ -42,11 +42,22 @@ function ReviewModal({ request, onClose }: { request: FundRequest; onClose: () =
     review.mutate({ approve, ...(note.trim() ? { note: note.trim() } : {}) });
   };
   return (
-    <Modal title={`Request from ${request.workerName ?? 'worker'}`} onClose={onClose}>
+    <Modal
+      title="Review fund request"
+      description={request.workerName ?? undefined}
+      onClose={onClose}
+    >
       <div className="grid gap-4">
-        <p className="rounded-xl bg-slate-50 p-3 text-[13px] text-ink-soft">
-          <strong>{formatPKR(request.amount)}</strong> · {request.reason}
-        </p>
+        <dl className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div>
+            <dt className="text-xs font-medium text-ink-muted">Requested amount</dt>
+            <dd className="mt-1 font-semibold text-ink">{formatPKR(request.amount)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-ink-muted">Reason</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words text-ink-soft">{request.reason}</dd>
+          </div>
+        </dl>
         <Field id="fr-note" label="Note (required to reject)" error={error || undefined}>
           <Textarea
             id="fr-note"
